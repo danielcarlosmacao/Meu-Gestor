@@ -120,6 +120,119 @@
             overflow-y: auto;
             max-height: 90px;
         }
+
+
+        /* =========================================
+       ESTILOS DE IMPRESSÃO (CTRL + P)
+       ========================================= */
+        @media print {
+
+            /* Força o navegador a imprimir as cores de fundo (badges vermelho/amarelo) */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            /* Define a folha em paisagem com margens pequenas */
+            @page {
+                size: A4 landscape;
+                margin: 8mm;
+            }
+
+            /* Esconde o fundo da página e deixa visível apenas o modal aberto */
+            body * {
+                visibility: hidden;
+            }
+
+            #folgasCalendarModal,
+            #folgasCalendarModal * {
+                visibility: visible;
+            }
+
+            /* Remove o posicionamento fixo, sombras e limites de largura do Modal Bootstrap */
+            #folgasCalendarModal {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+
+            #print-area {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .modal-content {
+                border: none !important;
+                box-shadow: none !important;
+                width: 100% !important;
+            }
+
+            .modal-header {
+                padding: 0 0 10px 0 !important;
+                border-bottom: 2px solid #dee2e6 !important;
+                background-color: transparent !important;
+            }
+
+            .modal-body {
+                padding: 10px 0 0 0 !important;
+                background-color: transparent !important;
+                overflow: visible !important;
+            }
+
+            .modal-body>.bg-white {
+                padding: 0 !important;
+                box-shadow: none !important;
+            }
+
+            /* Esconde o botão Fechar, o X e o rodapé na impressão */
+            .btn-close,
+            .modal-footer {
+                display: none !important;
+            }
+
+            /* Ajusta a grade do calendário para caber perfeitamente em 1 única folha */
+            .calendar-month-grid {
+                gap: 5px !important;
+            }
+
+            .calendar-weekday-header {
+                padding: 5px !important;
+                font-size: 0.8rem !important;
+                border: 1px solid #ced4da !important;
+            }
+
+            .calendar-day-box {
+                min-height: 82px !important;
+                height: auto !important;
+                padding: 5px !important;
+                border: 1px solid #adb5bd !important;
+                page-break-inside: avoid;
+            }
+
+            .calendar-day-number {
+                font-size: 0.8rem !important;
+                margin-bottom: 3px !important;
+            }
+
+            /* Remove todas as barras de rolagem internas e permite quebra de linha */
+            .calendar-day-content {
+                max-height: none !important;
+                overflow: visible !important;
+            }
+
+            .calendar-day-content .badge {
+                white-space: normal !important;
+                line-height: 1.2 !important;
+                padding: 3px 4px !important;
+                font-size: 0.68rem !important;
+            }
+        }
     </style>
 @endpush
 
@@ -144,7 +257,7 @@
                 <!-- Botão Folgas (Abre o Modal com o calendário de folgas) -->
                 <button type="button" class="btn btn-outline-warning text-dark btn-sm fw-semibold" data-bs-toggle="modal"
                     data-bs-target="#folgasCalendarModal">
-                    <i class="bi bi-calendar-check me-1"></i> Folgas
+                    <i class="bi bi-calendar-check me-1"></i>Calendario de folgas
                 </button>
 
                 <!-- Botão Atualizar jornada -->
@@ -318,8 +431,18 @@
                                     <div class="calendar-day-content">
                                         @php
                                             $folgasNoDia = [];
+                                            $colaboradoresElegiveis = 0;
+
                                             foreach ($colaboradores as $colaborador) {
                                                 $schedule = $schedulesMap[$colaborador->id][$dateKey] ?? null;
+
+                                                // Ignora quem está de férias na contagem de elegíveis do dia
+                                                if ($schedule && $schedule->type === 'vacation') {
+                                                    continue;
+                                                }
+
+                                                $colaboradoresElegiveis++;
+
                                                 if ($schedule && $schedule->type === 'day_off') {
                                                     $folgasNoDia[] = explode(
                                                         ' ',
@@ -327,9 +450,11 @@
                                                     )[0];
                                                 }
                                             }
+
+                                            // Só considera "Todos de folga" se houver pelo menos 1 colaborador fora de férias e todos eles estiverem de folga
                                             $isEveryoneOff =
-                                                $totalCollaboratorsCount > 0 &&
-                                                count($folgasNoDia) === $totalCollaboratorsCount;
+                                                $colaboradoresElegiveis > 0 &&
+                                                count($folgasNoDia) === $colaboradoresElegiveis;
                                         @endphp
 
                                         @if ($isEveryoneOff)
@@ -352,8 +477,7 @@
                                                 @endforeach
                                             </div>
                                         @else
-                                            <span class="text-muted fst-italic" style="font-size: 0.60rem;">Nenhuma
-                                                folga</span>
+                                            <span class="text-muted fst-italic" style="font-size: 0.60rem;"><!-- Nenhuma folga --></span>
                                         @endif
                                     </div>
                                 </div>
@@ -531,14 +655,14 @@
                                                 currentFolgas++; // Se virou folga, soma 1
                                             } else if (oldType === 'day_off') {
                                                 currentFolgas = Math.max(0, currentFolgas -
-                                                1); // Se deixou de ser folga, subtrai 1
+                                                    1); // Se deixou de ser folga, subtrai 1
                                             }
 
                                             totalFolgasBadge.textContent = currentFolgas;
                                         }
                                     } else {
                                         alert(data.message ||
-                                        'Não foi possível alterar este registro.');
+                                            'Não foi possível alterar este registro.');
                                     }
                                 })
                                 .catch(error => console.error('Erro ao atualizar escala:', error));
