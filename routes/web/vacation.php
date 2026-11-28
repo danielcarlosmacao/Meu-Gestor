@@ -42,16 +42,32 @@ Route::middleware(['auth', 'permission:vacations.view'])->group(function () {
     Route::put('/vacation_manager/collaborators/jobtitles/{jobtitle}', [CollaboratorJobtitleController::class, 'update'])->name('vacation_manager.collaborators.jobtitles.update');
 
     // ROTAS PARA WORK SCHEDULES
-    Route::get('/vacation_manager/work_schedules/month/{date}', [WorkSchedulesController::class, 'index'])->name('vacation_manager.work_schedules.index');
-    Route::get('/vacation_manager/work_schedules/{collaborator}/{date}', [WorkSchedulesController::class, 'myscale'])->name('vacation_manager.work_schedules.myscale');
-    Route::get('/vacation_manager/work_schedules/releases', [WorkSchedulesController::class, 'releases'])->name('vacation_manager.work_schedules.releases');
-    Route::post('/vacation_manager/work_schedules/releases', [WorkSchedulesController::class, 'storeRelease'])->name('vacation_manager.work_schedules.releases.store');
-    Route::delete('/vacation_manager/work_schedules/releases/{id}', [WorkSchedulesController::class, 'destroyRelease'])->name('vacation_manager.work_schedules.releases.destroy');
+    // Nova tela dedicada ao Calendário de Folgas Interativo
+    Route::get('/vacation_manager/work_schedules/days_off/{date?}', [WorkSchedulesController::class, 'daysOffCalendar'])
+        ->name('vacation_manager.work_schedules.days_off');
+
+    // Endpoint AJAX para adicionar/remover folga direto pelo modal do dia
+    Route::post('/vacation_manager/work_schedules/days_off/assign', [WorkSchedulesController::class, 'assignDayOff'])
+        ->name('vacation_manager.work_schedules.days_off.assign');
+
+    Route::get('/vacation_manager/work_schedules/month/{date}', [WorkSchedulesController::class, 'index'])
+        ->name('vacation_manager.work_schedules.index');
+    Route::get('/vacation_manager/work_schedules/{collaborator}/{date}', [WorkSchedulesController::class, 'myscale'])
+        ->whereNumber('collaborator')
+        ->name('vacation_manager.work_schedules.myscale');
+    Route::get('/vacation_manager/work_schedules/releases', [WorkSchedulesController::class, 'releases'])
+        ->name('vacation_manager.work_schedules.releases');
+    Route::post('/vacation_manager/work_schedules/releases', [WorkSchedulesController::class, 'storeRelease'])
+        ->name('vacation_manager.work_schedules.releases.store');
+    Route::delete('/vacation_manager/work_schedules/releases/{id}', [WorkSchedulesController::class, 'destroyRelease'])
+        ->name('vacation_manager.work_schedules.releases.destroy');
     // Rota AJAX para alternar o dia de folga (clique na célula)
-    Route::post('/vacation_manager/work_schedules/toggle', [WorkSchedulesController::class, 'toggleDayOff'])->name('vacation_manager.work_schedules.toggle');
+    Route::post('/vacation_manager/work_schedules/toggle', [WorkSchedulesController::class, 'toggleDayOff'])
+        ->name('vacation_manager.work_schedules.toggle');
 
     // Rota do botão Atualizar Jornada (Recalcular)
-    Route::post('/vacation_manager/work_schedules/recalculate', [WorkSchedulesController::class, 'recalculate'])->name('vacation_manager.work_schedules.recalculate');
+    Route::post('/vacation_manager/work_schedules/recalculate', [WorkSchedulesController::class, 'recalculate'])
+        ->name('vacation_manager.work_schedules.recalculate');
 
 
     // ROTAS PARA HOLIDAYS

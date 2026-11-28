@@ -123,8 +123,8 @@
 
 
         /* =========================================
-       ESTILOS DE IMPRESSÃO (CTRL + P)
-       ========================================= */
+               ESTILOS DE IMPRESSÃO (CTRL + P)
+               ========================================= */
         @media print {
 
             /* Força o navegador a imprimir as cores de fundo (badges vermelho/amarelo) */
@@ -254,15 +254,21 @@
                         class="form-control form-control-sm border-0 shadow-none">
                 </div>
 
+                <!-- Botão para a tela dedicada do Calendário de Folgas -->
+                <a href="{{ route('vacation_manager.work_schedules.days_off', ['date' => str_pad($month, 2, '0', STR_PAD_LEFT) . '-' . substr($year, -2)]) }}"
+                    class="btn  dcm-btn-primary text-dark btn-sm fw-semibold">
+                    <i class="bi bi-calendar-week me-1"></i>Calendario de folgas
+                </a>
+
                 <!-- Botão Folgas (Abre o Modal com o calendário de folgas) -->
-                <button type="button" class="btn btn-outline-warning text-dark btn-sm fw-semibold" data-bs-toggle="modal"
+                <button type="button" class="btn  dcm-btn-primary text-dark btn-sm fw-semibold" data-bs-toggle="modal"
                     data-bs-target="#folgasCalendarModal">
-                    <i class="bi bi-calendar-check me-1"></i>Calendario de folgas
+                    <i class="bi bi-calendar-check me-1"></i>Modal de folgas
                 </button>
 
                 <!-- Botão Atualizar jornada -->
                 @can('collaborators.workschedule.edit')
-                    <button type="button" id="btnUpdateSchedule" class="btn btn-primary btn-sm" data-bs-toggle="modal"
+                    <button type="button" id="btnUpdateSchedule" class="btn  dcm-btn-primary text-dark btn-sm" data-bs-toggle="modal"
                         data-bs-target="#updateScheduleModal">
                         <i class="bi bi-arrow-repeat me-1"></i> Config da escala
                     </button>
@@ -477,7 +483,8 @@
                                                 @endforeach
                                             </div>
                                         @else
-                                            <span class="text-muted fst-italic" style="font-size: 0.60rem;"><!-- Nenhuma folga --></span>
+                                            <span class="text-muted fst-italic"
+                                                style="font-size: 0.60rem;"><!-- Nenhuma folga --></span>
                                         @endif
                                     </div>
                                 </div>
@@ -582,7 +589,7 @@
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                             <i class="bi bi-x-circle me-1"></i> Cancelar
                         </button>
-                        <button type="submit" class="btn btn-primary">
+                        <button type="submit" class="btn dcm-btn-primary">
                             <i class="bi bi-check-lg me-1"></i> Processar Jornada
                         </button>
                     </div>

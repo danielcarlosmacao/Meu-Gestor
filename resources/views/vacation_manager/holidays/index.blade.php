@@ -12,7 +12,7 @@
                     escalas.</p>
             </div>
             @can('collaborators.workschedule.edit')
-                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addHolidayModal">
+                <button type="button" class="btn dcm-btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addHolidayModal">
                     <i class="bi bi-plus-lg me-1"></i> Novo Feriado
                 </button>
             @endcan
@@ -134,7 +134,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i> Salvar
+                    <button type="submit" class="btn dcm-btn-primary"><i class="bi bi-check-lg me-1"></i> Salvar
                         Feriado</button>
                 </div>
             </form>

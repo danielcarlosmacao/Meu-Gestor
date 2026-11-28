@@ -94,7 +94,7 @@ class WorkSchedulesController extends Controller
         }
 
         $oldData = $schedule ? $schedule->toArray() : null;
-        
+
         if ($schedule) {
             $schedule->type = $newType;
             $schedule->save();
@@ -467,5 +467,109 @@ class WorkSchedulesController extends Controller
 
         return redirect()->route('vacation_manager.work_schedules.releases')
             ->with('success', 'Lançamento removido com sucesso!');
+    }
+
+
+    public function daysOffCalendar($date = null)
+    {
+        if ($date && preg_match('/^(\d{2})-(\d{2})$/', $date, $matches)) {
+            $month = $matches[1];
+            $year = '20' . $matches[2];
+        } else {
+            $month = date('m');
+            $year = date('Y');
+        }
+
+        $startOfMonth = Carbon::createFromDate($year, $month, 1)->startOfMonth();
+        $endOfMonth = Carbon::createFromDate($year, $month, 1)->endOfMonth();
+
+        $startOfCalendar = $startOfMonth->copy()->subDays($startOfMonth->dayOfWeek);
+        $endOfCalendar = $endOfMonth->copy()->addDays(6 - $endOfMonth->dayOfWeek);
+
+        $colaboradores = Collaborator::query()
+            ->where('status', 'active')
+            ->whereIn('work_scale', ['6x1', '5x2'])
+            ->orderBy('name', 'asc')
+            ->with(['workSchedules' => function ($query) use ($startOfCalendar, $endOfCalendar) {
+                $query->whereBetween('date', [$startOfCalendar, $endOfCalendar]);
+            }])
+            ->get();
+
+        $period = CarbonPeriod::create($startOfCalendar, $endOfCalendar);
+        $daysList = [];
+        foreach ($period as $dt) {
+            $daysList[] = $dt->copy();
+        }
+
+        $schedulesMap = [];
+        foreach ($colaboradores as $colaborador) {
+            foreach ($colaborador->workSchedules as $schedule) {
+                $dateKey = $schedule->date->format('Y-m-d');
+                $schedulesMap[$colaborador->id][$dateKey] = $schedule;
+            }
+        }
+
+        return view('vacation_manager.work_schedules.days_off_calendar', compact(
+            'colaboradores',
+            'daysList',
+            'schedulesMap',
+            'month',
+            'year',
+            'startOfMonth'
+        ));
+    }
+
+    public function assignDayOff(Request $request)
+    {
+        $request->validate([
+            'collaborator_id' => 'required|exists:collaborators,id',
+            'date' => 'required|date',
+            'type' => 'required|in:work,day_off',
+        ]);
+
+        $collaboratorId = $request->collaborator_id;
+        $date = $request->date;
+        $newType = $request->type;
+
+        $schedule = WorkSchedule::where('collaborator_id', $collaboratorId)
+            ->where('date', $date)
+            ->first();
+
+        // Mesma trava de segurança da grade principal
+        if ($schedule && in_array($schedule->type, ['medical_leave', 'maternity_leave', 'lack', 'vacation', 'holiday'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Este colaborador possui férias, atestado, falta ou feriado lançado neste dia.'
+            ], 422);
+        }
+
+        $oldData = $schedule ? $schedule->toArray() : null;
+
+        if ($schedule) {
+            $schedule->type = $newType;
+            $schedule->save();
+        } else {
+            $schedule = WorkSchedule::create([
+                'collaborator_id' => $collaboratorId,
+                'date' => $date,
+                'type' => $newType,
+            ]);
+        }
+
+        activity()
+            ->causedBy(auth()->user())
+            ->performedOn($schedule)
+            ->withProperties([
+                'collaborator_id' => $collaboratorId,
+                'date' => $date,
+                'old' => $oldData,
+                'new' => $schedule->toArray(),
+            ])
+            ->log($newType === 'day_off' ? 'Folga Adicionada pelo Calendário' : 'Folga Removida pelo Calendário');
+
+        return response()->json([
+            'success' => true,
+            'message' => $newType === 'day_off' ? 'Folga adicionada com sucesso!' : 'Folga removida com sucesso!'
+        ]);
     }
 }
