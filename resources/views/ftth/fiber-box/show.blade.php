@@ -443,7 +443,7 @@
 
                         <div class="table-responsive">
 
-                            <table class="table table-hover table-sm align-middle mb-0">
+                            <table class="table  table-sm align-middle mb-0">
 
                                 <thead class="table-light">
                                     <tr>
@@ -601,7 +601,7 @@
                 COLUNA CENTRAL — FIBRAS
             ================================================================= --}}
 
-            <div class="col-12 col-xl-5 ftth-column">
+            <div class="col-12 col-xl-5 ftth-column" >
 
                 <div class="card ftth-card shadow-sm mb-3">
 
@@ -632,7 +632,7 @@
 
                         <div class="table-responsive">
 
-                            <table class="table table-sm table-hover align-middle mb-0">
+                            <table class="table table-sm align-middle mb-0">
 
                                 <thead class="table-light">
                                     <tr>
@@ -909,7 +909,7 @@
 
                         <div class="table-responsive">
 
-                            <table class="table table-hover table-sm align-middle mb-0">
+                            <table class="table table-sm align-middle mb-0">
 
                                 <thead class="table-light">
                                     <tr>
@@ -1123,7 +1123,7 @@
 
                         <div class="table-responsive">
 
-                            <table class="table table-sm table-hover align-middle mb-0">
+                            <table class="table table-sm  align-middle mb-0">
 
                                 <thead class="table-light">
                                     <tr>

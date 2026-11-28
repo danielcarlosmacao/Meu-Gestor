@@ -1,124 +1,196 @@
 /* Otimizado para consumir os tokens globais de system-theme.css.
    Mantenha este arquivo carregado depois do tema global. */
- /*
+/*
                     |--------------------------------------------------------------------------
                     | ESTILO DA TELA
                     |--------------------------------------------------------------------------
                     */
 
- .ftth-page {
-     padding-bottom: 2rem;
- }
+.ftth-page {
+    padding-bottom: 2rem;
+}
 
- .ftth-header-card {
-     border: 0;
-     border-radius: 0.9rem;
- }
+.ftth-header-card {
+    border: 0;
+    border-radius: 0.9rem;
+}
 
- .ftth-card {
-     border: 0;
-     border-radius: 0.85rem;
-     overflow: hidden;
- }
+.ftth-card {
+    border: 0;
+    border-radius: 0.85rem;
+    overflow: hidden;
+}
 
- .ftth-card .card-header {
-     min-height: 54px;
- }
+.ftth-card .card-header {
+    min-height: 54px;
+}
 
- .ftth-card .table {
-     font-size: 0.9rem;
- }
+.ftth-card .table {
+    font-size: 0.9rem;
+}
 
- .ftth-card .table thead th {
-     white-space: nowrap;
-     font-size: 0.8rem;
-     text-transform: uppercase;
-     letter-spacing: 0.02rem;
-     padding-top: 0.75rem;
-     padding-bottom: 0.75rem;
- }
+.ftth-card .table thead th {
+    white-space: nowrap;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02rem;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
 
- .ftth-card .table tbody td {
-     vertical-align: middle;
- }
+.ftth-card .table tbody td {
+    vertical-align: middle;
+}
 
- .fiber-row {
-     transition:
-         transform 0.15s ease,
-         filter 0.15s ease,
-         box-shadow 0.15s ease;
- }
+.fiber-row {
+    transition:
+        transform 0.15s ease,
+        filter 0.15s ease,
+        box-shadow 0.15s ease;
+}
 
- .fiber-row:hover {
-     filter: brightness(0.97);
-     box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.12);
- }
+.fiber-row:hover {
+    filter: brightness(0.97);
+    box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.12);
+}
 
- .fiber-color-cell {
-     min-width: 135px;
-     border-right: 1px solid rgba(0, 0, 0, 0.08);
- }
+.fiber-color-cell {
+    min-width: 135px;
+    border-right: 1px solid rgba(0, 0, 0, 0.08);
+}
 
- .fusion-color-item {
-     min-width: 140px;
-     border-radius: 0.35rem;
- }
+.fusion-color-item {
+    min-width: 140px;
+    border-radius: 0.35rem;
+}
 
- .cable-color-indicator {
-     width: 13px;
-     height: 13px;
-     display: inline-block;
-     border-radius: 50%;
-     border: 1px solid rgba(0, 0, 0, 0.25);
-     cursor: pointer;
-     flex-shrink: 0;
- }
+.cable-color-indicator {
+    width: 13px;
+    height: 13px;
+    display: inline-block;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+    flex-shrink: 0;
+}
 
- .signal-badge {
-     min-width: 92px;
- }
+.signal-badge {
+    min-width: 92px;
+}
 
- .empty-state {
-     padding: 2rem 1rem !important;
- }
+.empty-state {
+    padding: 2rem 1rem !important;
+}
 
- .empty-state i {
-     font-size: 1.8rem;
-     opacity: 0.45;
- }
+.empty-state i {
+    font-size: 1.8rem;
+    opacity: 0.45;
+}
 
- .ftth-action-button {
-     min-width: 32px;
- }
+.ftth-action-button {
+    min-width: 32px;
+}
 
- .connection-badge {
-     max-width: 170px;
-     overflow: hidden;
-     text-overflow: ellipsis;
-     white-space: nowrap;
- }
+.connection-badge {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
- .splitter-signal-line {
-     white-space: nowrap;
- }
+.splitter-signal-line {
+    white-space: nowrap;
+}
 
- @media (max-width: 1199.98px) {
-     .ftth-column {
-         margin-bottom: 0.25rem;
-     }
- }
+@media (max-width: 1199.98px) {
+    .ftth-column {
+        margin-bottom: 0.25rem;
+    }
+}
 
- @media (max-width: 767.98px) {
-     .ftth-card .table {
-         font-size: 0.84rem;
-     }
+@media (max-width: 767.98px) {
+    .ftth-card .table {
+        font-size: 0.84rem;
+    }
 
-     .fiber-color-cell {
-         min-width: 115px;
-     }
+    .fiber-color-cell {
+        min-width: 115px;
+    }
 
-     .ftth-page {
-         padding-left: 0.35rem;
-         padding-right: 0.35rem;
-     }
- }
+    .ftth-page {
+        padding-left: 0.35rem;
+        padding-right: 0.35rem;
+    }
+}
+
+@media print {
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    @page {
+        size: A4 landscape;
+        margin: 8mm;
+    }
+
+    /* Sobrepõe regras do layouts.header que bloqueiam a impressão */
+    html,
+    body {
+        height: auto !important;
+        overflow: visible !important;
+        background: #fff !important;
+    }
+
+    body * {
+        visibility: hidden !important;
+    }
+
+    #ftth-print-area,
+    #ftth-print-area * {
+        visibility: visible !important;
+    }
+
+    /* Oculta explicitamente Fusões e botões de ação (+, lápis, lixeira) */
+    .ftth-no-print,
+    .ftth-no-print *,
+    #ftth-print-area .ftth-action-button,
+    #ftth-print-area .card-header button,
+    #ftth-print-area th:last-child,
+    #ftth-print-area td:last-child {
+        display: none !important;
+    }
+
+    #ftth-print-area {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: flex-start !important;
+        gap: 10px !important;
+    }
+
+    #ftth-print-area>.ftth-column {
+        flex: 1 1 0 !important;
+        width: auto !important;
+        max-width: none !important;
+        padding: 0 !important;
+    }
+
+    #ftth-print-area .card {
+        box-shadow: none !important;
+        border: 1px solid #dee2e6 !important;
+        break-inside: avoid;
+    }
+
+    #ftth-print-area .table-responsive {
+        overflow: visible !important;
+    }
+
+    #ftth-print-area .table {
+        font-size: 0.75rem !important;
+    }
+}
