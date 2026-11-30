@@ -257,7 +257,7 @@
                                         </option>
                                     @endforeach
                                 </select>
-                                <button type="submit" class="btn btn-warning fw-semibold" id="btnSaveDayOff">
+                                <button type="submit" class="btn dcm-btn-primary fw-semibold" id="btnSaveDayOff">
                                     <i class="bi bi-plus-lg me-1"></i> Adicionar
                                 </button>
                             </div>
