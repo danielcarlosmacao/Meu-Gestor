@@ -470,7 +470,7 @@
                                                     : $cable->identification_input ?? null;
                                                 $cableInfoText = $cable->info ?: 'Cabo sem descrição';
                                                 $cableDisplayTitle = $cableIdentification
-                                                    ? "{$cableIdentification}  {$cableInfoText}"
+                                                    ? "{$cableIdentification}{$cableInfoText}"
                                                     : $cableInfoText;
                                             @endphp
 
