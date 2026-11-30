@@ -4,6 +4,7 @@
             @csrf
 
             <input type="hidden" name="input_fiber_box_id" value="{{ $box->id }}">
+            <input type="hidden" name="current_box_id" value="{{ $box->id }}">
 
             <div class="modal-content shadow-lg border-0 rounded-3">
 
@@ -31,11 +32,21 @@
 
                     <div class="row g-3">
 
+                        {{-- IDENTIFICAÇÃO ÚNICA (ENTRADA OU SAÍDA) --}}
+                        <div class="col-md-6">
+                            <label for="cableIdentification" id="cableIdentificationLabel"
+                                class="form-label fw-semibold">
+                                Identificação (Entrada)
+                            </label>
+                            <input type="text" id="cableIdentification" name="identification"
+                                class="form-control shadow-sm" placeholder="Ex: 01">
+                        </div>
+
                         {{-- INFO --}}
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Informação</label>
-                            <input name="info" class="form-control shadow-sm"
-                                placeholder="Ex: Cabo principal CTO-01" required>
+                            <input name="info" class="form-control shadow-sm" placeholder="Ex: Cabo principal CTO-01"
+                                required>
                         </div>
 
                         {{-- COR --}}
@@ -47,16 +58,15 @@
                                     class="form-control form-control-color shadow-sm"
                                     style="height: 38px; width: 60px;">
 
-                                <input type="text" id="colorHex" name="color"
-                                    class="form-control shadow-sm" placeholder="#000000">
+                                <input type="text" id="colorHex" name="color" class="form-control shadow-sm"
+                                    placeholder="#000000">
                             </div>
                         </div>
 
                         {{-- FIBRAS --}}
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Nº de Fibras</label>
-                            <input type="number" name="number_fiber"
-                                class="form-control shadow-sm" min="1"
+                            <input type="number" name="number_fiber" class="form-control shadow-sm" min="1"
                                 placeholder="Ex: 12" required>
                         </div>
 
@@ -82,11 +92,12 @@
 
                                 @foreach ($boxesall as $b)
                                     <option value="{{ $b->id }}">
-                                        {{ $b->number }}  {{ $b->pon->info }}   {{ $b->info }}
+                                        {{ $b->number }} {{ $b->pon->info }} {{ $b->info }}
                                     </option>
                                 @endforeach
                             </select>
                         </div>
+
 
                     </div>
 
@@ -102,8 +113,7 @@
                 <div class="modal-footer bg-light d-flex justify-content-between">
 
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-outline-secondary"
-                            data-bs-dismiss="modal">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                             Cancelar
                         </button>
 
@@ -125,6 +135,20 @@
 
     const ponSelect = document.getElementById('ponSelect');
     const externaSelect = document.getElementById('externaSelect');
+    const cableIdentificationLabel = document.getElementById('cableIdentificationLabel');
+    const currentBoxId = Number(@json($box->id));
+
+    function atualizarIdentificationLabel() {
+        if (!cableIdentificationLabel) return;
+
+        const activeSelect = checkbox && checkbox.checked ? externaSelect : ponSelect;
+        const selectedOutputId = activeSelect ? Number(activeSelect.value || 0) : 0;
+
+        cableIdentificationLabel.textContent =
+            selectedOutputId === currentBoxId ?
+            'Identificação (Saída)' :
+            'Identificação (Entrada)';
+    }
 
     function atualizarSelect() {
         if (checkbox.checked) {
@@ -143,9 +167,13 @@
             ponSelect.setAttribute('name', 'output_fiber_box_id');
             externaSelect.removeAttribute('name');
         }
+
+        atualizarIdentificationLabel();
     }
 
     checkbox.addEventListener('change', atualizarSelect);
+    ponSelect.addEventListener('change', atualizarIdentificationLabel);
+    externaSelect.addEventListener('change', atualizarIdentificationLabel);
 
     // inicializa corretamente ao abrir
     atualizarSelect();

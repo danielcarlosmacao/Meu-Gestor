@@ -22,6 +22,19 @@
             <div class="modal-body">
 
                 <input type="hidden" id="editCableId">
+                <input type="hidden" name="current_box_id" value="{{ $box->id }}">
+
+                <div class="mb-3">
+
+                    <label for="editCableIdentification" id="editCableIdentificationLabel"
+                        class="form-label fw-semibold">
+                        Identificação
+                    </label>
+
+                    <input type="text" id="editCableIdentification" name="identification" class="form-control"
+                        maxlength="255" placeholder="Identificação do cabo">
+
+                </div>
 
                 <div class="mb-3">
 
