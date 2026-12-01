@@ -21,6 +21,6 @@ class WelcomeController extends Controller
         }
 
         // Fallback caso o usuário logado seja um administrador sem vínculo na tabela collaborators
-        return redirect()->route('vacation_manager.work_schedules.index');
+        return redirect()->route('profile.edit');
     }
 }
