@@ -23,6 +23,11 @@
                     <i class="bi bi-calendar-event me-1"></i> Feriados
                 </a>
 
+                <a href="{{ route('vacation_manager.work_schedules.releases.report', ['date' => $carbonDate->format('m-y')]) }}"
+                    target="_blank" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-file-earmark-text me-1"></i> Relatório
+                </a>
+
                 <!-- Botão Novo Lançamento -->
                 <button type="button" class="btn dcm-btn-primary btn-sm" data-bs-toggle="modal"
                     data-bs-target="#addReleaseModal">

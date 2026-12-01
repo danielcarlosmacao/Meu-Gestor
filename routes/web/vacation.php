@@ -74,4 +74,7 @@ Route::middleware(['auth', 'permission:vacations.view'])->group(function () {
     Route::get('/vacation_manager/holidays', [HolidayController::class, 'index'])->name('vacation_manager.holidays.index');
     Route::post('/vacation_manager/holidays', [HolidayController::class, 'store'])->name('vacation_manager.holidays.store');
     Route::delete('/vacation_manager/holidays/{id}', [HolidayController::class, 'destroy'])->name('vacation_manager.holidays.destroy');
+
+    Route::get('/vacation_manager/work_schedules/releases/report', [WorkSchedulesController::class, 'releasesReport'])
+        ->name('vacation_manager.work_schedules.releases.report');
 });

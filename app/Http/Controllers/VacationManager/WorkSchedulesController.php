@@ -16,7 +16,6 @@ class WorkSchedulesController extends Controller
     public function index($date = null)
     {
 
-        // Se a URL vier com "10-27", extrai mês 10 e ano 2027
         if ($date && preg_match('/^(\d{2})-(\d{2})$/', $date, $matches)) {
             $month = $matches[1];
             $year = '20' . $matches[2];
@@ -469,6 +468,161 @@ class WorkSchedulesController extends Controller
             ->with('success', 'Lançamento removido com sucesso!');
     }
 
+    public function releasesReport(Request $request)
+    {
+        $dateInput = $request->input('date', now()->format('m-y'));
+
+        try {
+            $carbonDate = Carbon::createFromFormat('m-y', $dateInput)->startOfMonth();
+        } catch (\Exception $e) {
+            try {
+                $carbonDate = Carbon::createFromFormat('Y-m', $dateInput)->startOfMonth();
+            } catch (\Exception $ex) {
+                $carbonDate = now()->startOfMonth();
+            }
+        }
+
+        $startOfMonth = $carbonDate->copy()->startOfMonth();
+        $endOfMonth = $carbonDate->copy()->endOfMonth();
+
+        // Grade completa do calendário (Domingo da 1ª semana até Sábado da última)
+        $startOfCalendar = $startOfMonth->copy()->subDays($startOfMonth->dayOfWeek);
+        $endOfCalendar = $endOfMonth->copy()->addDays(6 - $endOfMonth->dayOfWeek);
+
+        $collaborators = Collaborator::where('status', 'active')
+            ->whereIn('work_scale', ['6x1', '5x2'])
+            ->orderBy('name', 'asc')
+            ->with(['workSchedules' => function ($query) use ($startOfCalendar, $endOfCalendar) {
+                $query->whereBetween('date', [$startOfCalendar->format('Y-m-d'), $endOfCalendar->format('Y-m-d')])
+                    ->whereIn('type', ['day_off', 'medical_leave', 'maternity_leave', 'vacation', 'lack', 'holiday'])
+                    ->orderBy('date', 'asc');
+            }])
+            ->get();
+
+        $period = CarbonPeriod::create($startOfCalendar, $endOfCalendar);
+        $daysList = [];
+        foreach ($period as $dt) {
+            $daysList[] = $dt->copy();
+        }
+
+        $schedulesMap = [];
+        $reportRows = [];
+
+        foreach ($collaborators as $collaborator) {
+            $grouped = [
+                'day_off' => [],
+                'medical_leave' => [],
+                'vacation' => [],
+                'maternity_leave' => [],
+                'lack' => [],
+                'holiday' => [],
+            ];
+
+            foreach ($collaborator->workSchedules as $schedule) {
+                $dateKey = Carbon::parse($schedule->date)->format('Y-m-d');
+                $schedulesMap[$collaborator->id][$dateKey] = $schedule;
+
+                $scheduleDate = Carbon::parse($schedule->date);
+                if ($scheduleDate->between($startOfMonth, $endOfMonth)) {
+                    $day = (int) $scheduleDate->format('d');
+                    if (isset($grouped[$schedule->type])) {
+                        $grouped[$schedule->type][] = $day;
+                    }
+                }
+            }
+
+            $parts = [];
+
+            if (!empty($grouped['day_off'])) {
+                $parts[] = '<strong>Folgas:</strong> ' . implode(', ', array_map(fn($d) => str_pad($d, 2, '0', STR_PAD_LEFT), $grouped['day_off']));
+            }
+
+            if (!empty($grouped['medical_leave'])) {
+                $parts[] = '<strong>Atestado:</strong> ' . $this->formatDateRanges($grouped['medical_leave']);
+            }
+
+            if (!empty($grouped['vacation'])) {
+                $parts[] = '<strong>Férias:</strong> ' . $this->formatDateRanges($grouped['vacation']);
+            }
+
+            if (!empty($grouped['maternity_leave'])) {
+                $parts[] = '<strong>Licença:</strong> ' . $this->formatDateRanges($grouped['maternity_leave']);
+            }
+
+            if (!empty($grouped['lack'])) {
+                $parts[] = '<strong>Falta:</strong> ' . $this->formatDateRanges($grouped['lack']);
+            }
+
+            if (!empty($grouped['holiday'])) {
+                $parts[] = '<strong>Feriado:</strong> ' . $this->formatDateRanges($grouped['holiday']);
+            }
+
+            $totalDayOff = count(array_unique($grouped['day_off']));
+
+            if (!empty($parts)) {
+                $reportRows[] = [
+                    'name' => $collaborator->name ?? $collaborator->nome,
+                    'summary' => implode(' &nbsp; ', $parts),
+                    'total_day_off' => $totalDayOff,
+                ];
+            }
+        }
+
+        /*Opções globais caso existam no appOptions ou SettingService
+        $appOptions = [
+            'logo' => class_exists(SettingService::class) && method_exists(SettingService::class, 'get')
+                ? (SettingService::get('logo') ?? '')
+                : '',
+            'enterprise' => class_exists(SettingService::class) && method_exists(SettingService::class, 'get')
+                ? (SettingService::get('enterprise') ?? config('app.name'))
+                : config('app.name'),
+            'scale_report_header' => class_exists(SettingService::class) && method_exists(SettingService::class, 'get')
+                ? (SettingService::get('scale_report_header') ?? '')
+                : '',
+        ];*/ 
+
+        return view('vacation_manager.work_schedules.releases_report', compact(
+            'reportRows',
+            'collaborators',
+            'daysList',
+            'schedulesMap',
+            'startOfMonth',
+            'carbonDate'
+        ));
+    }
+
+    private function formatDateRanges(array $days): string
+    {
+        $days = array_values(array_unique($days));
+        sort($days);
+
+        $ranges = [];
+        $start = null;
+        $prev = null;
+
+        foreach ($days as $day) {
+            if ($start === null) {
+                $start = $day;
+                $prev = $day;
+            } elseif ($day === $prev + 1) {
+                $prev = $day;
+            } else {
+                $ranges[] = ($start === $prev)
+                    ? str_pad($start, 2, '0', STR_PAD_LEFT)
+                    : str_pad($start, 2, '0', STR_PAD_LEFT) . '-' . str_pad($prev, 2, '0', STR_PAD_LEFT);
+                $start = $day;
+                $prev = $day;
+            }
+        }
+
+        if ($start !== null) {
+            $ranges[] = ($start === $prev)
+                ? str_pad($start, 2, '0', STR_PAD_LEFT)
+                : str_pad($start, 2, '0', STR_PAD_LEFT) . '-' . str_pad($prev, 2, '0', STR_PAD_LEFT);
+        }
+
+        return implode(', ', $ranges);
+    }
 
     public function daysOffCalendar($date = null)
     {
