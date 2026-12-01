@@ -92,10 +92,10 @@
 
     <style>
         /*
-                                |--------------------------------------------------------------------------
-                                | ESTILO DA TELA
-                                |--------------------------------------------------------------------------
-                                */
+                                                    |--------------------------------------------------------------------------
+                                                    | ESTILO DA TELA
+                                                    |--------------------------------------------------------------------------
+                                                    */
 
         .ftth-page {
             padding-bottom: 2rem;
@@ -443,7 +443,7 @@
 
                         <div class="table-responsive">
 
-                            <table class="table table-hover table-sm align-middle mb-0">
+                            <table class="table  table-sm align-middle mb-0">
 
                                 <thead class="table-light">
                                     <tr>
@@ -461,6 +461,19 @@
 
                                         <tr style="border-left: 5px solid {{ $cable->color ?: '#6c757d' }}">
 
+                                            @php
+                                                $isOutputSide =
+                                                    $cable->output_fiber_box_id &&
+                                                    (int) $cable->output_fiber_box_id === (int) $box->id;
+                                                $cableIdentification = $isOutputSide
+                                                    ? $cable->identification_output ?? null
+                                                    : $cable->identification_input ?? null;
+                                                $cableInfoText = $cable->info ?: 'Cabo sem descrição';
+                                                $cableDisplayTitle = $cableIdentification
+                                                    ? "{$cableIdentification}{$cableInfoText}"
+                                                    : $cableInfoText;
+                                            @endphp
+
                                             {{-- DESCRIÇÃO --}}
                                             <td class="ps-3">
 
@@ -473,9 +486,8 @@
                                                     </span>
 
                                                     <div>
-
-                                                        <div class="fw-semibold">
-                                                            {{ $cable->info ?: 'Cabo sem descrição' }}
+                                                        <div class="fw-semibold" title="{{ $cableDisplayTitle }}">
+                                                            {{ $cableDisplayTitle }}
                                                         </div>
 
                                                         @if ($cable->number_fiber)
@@ -483,7 +495,6 @@
                                                                 {{ $cable->number_fiber }} fibras
                                                             </div>
                                                         @endif
-
                                                     </div>
 
                                                 </div>
@@ -536,10 +547,24 @@
 
                                                 <div class="d-inline-flex align-items-center gap-1">
                                                     @can('ftth.create')
+                                                        @php
+                                                            $isOutputBox =
+                                                                $cable->output_fiber_box_id &&
+                                                                (int) $cable->output_fiber_box_id === (int) $box->id;
+                                                            $cableIdentificationValue = $isOutputBox
+                                                                ? $cable->identification_output ?? ''
+                                                                : $cable->identification_input ?? '';
+                                                            $cableIdentificationLabel = $isOutputBox
+                                                                ? 'Identificação (Saída)'
+                                                                : 'Identificação (Entrada)';
+                                                        @endphp
+
                                                         <button type="button"
                                                             class="btn btn-sm btn-outline-warning ftth-action-button btn-edit-cable"
                                                             data-id="{{ $cable->id }}" data-info="{{ $cable->info }}"
                                                             data-color="{{ $cable->color ?: '#000000' }}"
+                                                            data-identification="{{ $cableIdentificationValue }}"
+                                                            data-identification-label="{{ $cableIdentificationLabel }}"
                                                             data-update-url="{{ route('cable.update', $cable->id) }}"
                                                             title="Editar cabo" aria-label="Editar cabo">
                                                             <i class="bi bi-pencil"></i>
@@ -582,7 +607,6 @@
 
                                             </td>
                                         </tr>
-
                                     @endforelse
 
                                 </tbody>
@@ -632,7 +656,7 @@
 
                         <div class="table-responsive">
 
-                            <table class="table table-sm table-hover align-middle mb-0">
+                            <table class="table table-sm align-middle mb-0">
 
                                 <thead class="table-light">
                                     <tr>
@@ -909,7 +933,7 @@
 
                         <div class="table-responsive">
 
-                            <table class="table table-hover table-sm align-middle mb-0">
+                            <table class="table table-sm align-middle mb-0">
 
                                 <thead class="table-light">
                                     <tr>
@@ -1123,7 +1147,7 @@
 
                         <div class="table-responsive">
 
-                            <table class="table table-sm table-hover align-middle mb-0">
+                            <table class="table table-sm  align-middle mb-0">
 
                                 <thead class="table-light">
                                     <tr>
@@ -1668,6 +1692,12 @@
                 typeof bootstrap !== 'undefined'
             ) {
 
+                const editCableIdentification =
+                    document.getElementById('editCableIdentification');
+
+                const editCableIdentificationLabel =
+                    document.getElementById('editCableIdentificationLabel');
+
                 const editCableModal =
                     bootstrap.Modal.getOrCreateInstance(
                         editCableModalElement
@@ -1779,6 +1809,22 @@
 
                                 const updateUrl =
                                     this.dataset.updateUrl || '';
+
+                                const cableIdentification =
+                                    this.dataset.identification || '';
+
+                                const identificationLabel =
+                                    this.dataset.identificationLabel || 'Identificação';
+
+                                if (editCableIdentification) {
+                                    editCableIdentification.value =
+                                        cableIdentification;
+                                }
+
+                                if (editCableIdentificationLabel) {
+                                    editCableIdentificationLabel.textContent =
+                                        identificationLabel;
+                                }
 
                                 if (editCableId) {
                                     editCableId.value =

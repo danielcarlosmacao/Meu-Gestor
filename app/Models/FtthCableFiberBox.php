@@ -11,6 +11,8 @@ class FtthCableFiberBox extends Model
 
     protected $fillable = [
         'info',
+        'identification_input',
+        'identification_output',
         'color',
         'number_fiber',
         'input_fiber_box_id',
