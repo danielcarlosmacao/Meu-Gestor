@@ -47,28 +47,28 @@
         }
 
         .badge-day_off {
-            background-color: #f0d611;
-            color: #613402;
+            background-color: #e7d129;
+            color: #6b4010;
         }
 
         .badge-medical_leave {
-            background-color: #fca6a6;
-            color: #8b1b1b;
+            background-color: #ff9c9c;
+            color: #8f2929;
         }
 
         .badge-maternity_leave {
-            background-color: #ffc5c5;
-            color: #06552e;
+            background-color: #faafaf;
+            color: #17633d;
         }
 
         .badge-vacation {
-            background-color: #8fb7ec;
-            color: #0d2a8a;
+            background-color: #75adf7;
+            color: #0b2063;
         }
 
         .badge-holiday {
-            background-color: #ca9efa;
-            color: #521286;
+            background-color: #b780f1;
+            color: #381058;
         }
 
         .badge-lack {
@@ -127,8 +127,8 @@
         }
 
         /* =========================================
-                       ESTILOS DE IMPRESSÃO (CTRL + P)
-                       ========================================= */
+                   ESTILOS DE IMPRESSÃO (CTRL + P)
+                   ========================================= */
         @media print {
 
             /* Força o navegador a imprimir as cores de fundo (badges vermelho/amarelo) */
@@ -250,12 +250,29 @@
             </div>
 
             <div class="d-flex align-items-center gap-3">
-                <!-- Seletor de Mês e Ano -->
-                <div class="d-flex align-items-center bg-white border rounded px-3 py-1 shadow-sm">
-                    <label for="monthYearPicker" class="form-label mb-0 me-2 fw-semibold text-secondary">Mês/Ano:</label>
+                @php
+                    $prevDate = $startOfMonth->copy()->subMonth();
+                    $nextDate = $startOfMonth->copy()->addMonth();
+                @endphp
+
+                <!-- Seletor de Mês e Ano com setas -->
+                <div class="d-flex align-items-center bg-white border rounded px-2 py-1 shadow-sm gap-1">
+                    <a href="{{ url('/vacation_manager/work_schedules/month/' . str_pad($prevDate->month, 2, '0', STR_PAD_LEFT) . '-' . $prevDate->format('y')) }}"
+                        class="btn btn-sm btn-light border-0 py-0 px-2 text-secondary"
+                        title="Mês anterior ({{ $prevDate->translatedFormat('M/Y') }})">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+
+                    <label for="monthYearPicker" class="form-label mb-0 mx-1 fw-semibold text-secondary">Mês/Ano:</label>
                     <input type="month" id="monthYearPicker"
                         value="{{ $year }}-{{ str_pad($month, 2, '0', STR_PAD_LEFT) }}"
-                        class="form-control form-control-sm border-0 shadow-none">
+                        class="form-control form-control-sm border-0 shadow-none p-0" style="width: auto;">
+
+                    <a href="{{ url('/vacation_manager/work_schedules/month/' . str_pad($nextDate->month, 2, '0', STR_PAD_LEFT) . '-' . $nextDate->format('y')) }}"
+                        class="btn btn-sm btn-light border-0 py-0 px-2 text-secondary"
+                        title="Próximo mês ({{ $nextDate->translatedFormat('M/Y') }})">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
                 </div>
 
                 <!-- Botão para a tela dedicada do Calendário de Folgas -->
