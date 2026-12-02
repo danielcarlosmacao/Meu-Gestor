@@ -3,6 +3,12 @@
 @section('title', 'Gerenciamento de Afastamentos e Folgas')
 
 @section('content')
+    <style>
+        .bg-purple {
+            background-color: #6f42c1 !important;
+            /* Tom de roxo padrão do Bootstrap ($purple) */
+        }
+    </style>
     <div class="container-fluid px-4 py-4">
         <!-- Cabeçalho com Filtros e Botão Novo -->
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
@@ -73,6 +79,7 @@
                             @forelse ($releases as $release)
                                 @php
                                     $typeName = match ($release->type) {
+                                        'holiday' => 'Feriado',
                                         'medical_leave' => 'Licença Médica',
                                         'maternity_leave' => 'Licença Maternidade',
                                         'day_off' => 'Folga',
@@ -81,6 +88,7 @@
                                     };
 
                                     $badgeClass = match ($release->type) {
+                                        'holiday' => 'bg-purple text-white',
                                         'medical_leave' => 'bg-danger text-white',
                                         'maternity_leave' => 'bg-info text-dark',
                                         'day_off' => 'bg-warning text-dark',

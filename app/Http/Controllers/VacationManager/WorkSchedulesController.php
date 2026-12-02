@@ -391,7 +391,7 @@ class WorkSchedulesController extends Controller
         $showDayOff = $request->has('show_day_off') ? $request->input('show_day_off') == '1' : true;
 
         // Define quais tipos buscar com base no checkbox
-        $types = ['medical_leave', 'maternity_leave', 'lack'];
+        $types = ['holiday','medical_leave', 'maternity_leave', 'lack'];
         if ($showDayOff) {
             $types[] = 'day_off';
         }

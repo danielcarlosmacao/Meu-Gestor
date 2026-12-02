@@ -47,28 +47,28 @@
         }
 
         .badge-day_off {
-            background-color: #fef08a;
-            color: #854d0e;
+            background-color: #f0d611;
+            color: #613402;
         }
 
         .badge-medical_leave {
-            background-color: #fee2e2;
-            color: #ac4242;
+            background-color: #fca6a6;
+            color: #8b1b1b;
         }
 
         .badge-maternity_leave {
-            background-color: #fee2e2;
-            color: #1b995a;
+            background-color: #ffc5c5;
+            color: #06552e;
         }
 
         .badge-vacation {
-            background-color: #dbeafe;
-            color: #1e40af;
+            background-color: #8fb7ec;
+            color: #0d2a8a;
         }
 
         .badge-holiday {
-            background-color: #f3e8ff;
-            color: #6b21a8;
+            background-color: #ca9efa;
+            color: #521286;
         }
 
         .badge-lack {
@@ -121,10 +121,14 @@
             max-height: 90px;
         }
 
+        /* Linha com ênfase maior entre sábado e domingo */
+        .weekend-divider {
+            border-right: 2px solid #334155 !important;
+        }
 
         /* =========================================
-               ESTILOS DE IMPRESSÃO (CTRL + P)
-               ========================================= */
+                       ESTILOS DE IMPRESSÃO (CTRL + P)
+                       ========================================= */
         @media print {
 
             /* Força o navegador a imprimir as cores de fundo (badges vermelho/amarelo) */
@@ -268,8 +272,8 @@
 
                 <!-- Botão Atualizar jornada -->
                 @can('collaborators.workschedule.edit')
-                    <button type="button" id="btnUpdateSchedule" class="btn  dcm-btn-primary text-dark btn-sm" data-bs-toggle="modal"
-                        data-bs-target="#updateScheduleModal">
+                    <button type="button" id="btnUpdateSchedule" class="btn  dcm-btn-primary text-dark btn-sm"
+                        data-bs-toggle="modal" data-bs-target="#updateScheduleModal">
                         <i class="bi bi-arrow-repeat me-1"></i> Config da escala
                     </button>
                 @endcan
@@ -288,10 +292,11 @@
                                     @php
                                         $isCurrentMonth = $dt->month == $startOfMonth->month;
                                         $isSunday = $dt->isSunday();
+                                        $isSaturday = $dt->isSaturday();
                                         $isWeekend = $dt->isWeekend();
                                     @endphp
                                     <th
-                                        class="{{ !$isCurrentMonth ? 'text-muted bg-light' : ($isSunday ? 'text-danger fw-bold' : ($isWeekend ? 'text-secondary' : '')) }} schedule-day-cell">
+                                        class="{{ !$isCurrentMonth ? 'text-muted bg-light' : ($isSunday ? 'text-danger fw-bold' : ($isWeekend ? 'text-secondary' : '')) }} {{ $isSaturday ? 'weekend-divider' : '' }} schedule-day-cell">
                                         <div style="font-size: 0.6rem;" class="text-uppercase">
                                             {{ mb_substr($dt->translatedFormat('D'), 0, 3) }}</div>
                                         <div style="font-size: 0.75rem;">{{ $dt->format('d') }}</div>
@@ -326,6 +331,7 @@
                                             $schedule = $schedulesMap[$colaborador->id][$dateKey] ?? null;
                                             $type = $schedule ? $schedule->type : 'work';
                                             $isCurrentMonth = $dt->month == $startOfMonth->month;
+                                            $isSaturday = $dt->isSaturday();
 
                                             $label = match ($type) {
                                                 'work' => 'T',
@@ -350,7 +356,7 @@
                                             };
                                         @endphp
 
-                                        <td class="{{ !$isCurrentMonth ? 'bg-light opacity-50' : '' }} schedule-day-cell"
+                                        <td class="{{ !$isCurrentMonth ? 'bg-light opacity-50' : '' }} {{ $isSaturday ? 'weekend-divider' : '' }} schedule-day-cell"
                                             data-collaborator="{{ $colaborador->id }}" data-date="{{ $dateKey }}">
                                             <span class="badge badge-{{ $type }} w-100 py-1 schedule-badge"
                                                 style="font-size: 0.7rem;"
@@ -607,73 +613,75 @@
     <script src="{{ asset('js/vacation-manager-module.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-                    // Seletor de mês/ano
-                    const picker = document.getElementById('monthYearPicker');
-                    if (picker) {
-                        picker.addEventListener('change', function() {
-                            const value = this.value;
-                            if (!value) return;
+            // Seletor de mês/ano
+            const picker = document.getElementById('monthYearPicker');
+            if (picker) {
+                picker.addEventListener('change', function() {
+                    const value = this.value;
+                    if (!value) return;
 
-                            const [yearFull, month] = value.split('-');
-                            const yearShort = yearFull.slice(-2);
+                    const [yearFull, month] = value.split('-');
+                    const yearShort = yearFull.slice(-2);
 
-                            window.location.href = `/vacation_manager/work_schedules/month/${month}-${yearShort}`;
-                        });
-                    }
-                    // Clique na célula da grade para alternar folga/trabalho (AJAX)
-                    document.querySelectorAll('.schedule-day-cell[data-collaborator]').forEach(cell => {
-                        cell.addEventListener('click', function() {
-                            const collaboratorId = this.dataset.collaborator;
-                            const date = this.dataset.date;
-                            const badge = this.querySelector('.schedule-badge');
-                            const row = this.closest('tr');
+                    window.location.href = `/vacation_manager/work_schedules/month/${month}-${yearShort}`;
+                });
+            }
 
-                            fetch("{{ route('vacation_manager.work_schedules.toggle') }}", {
-                                    method: 'POST',
-                                    headers: {
-                                        'Content-Type': 'application/json',
-                                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                    },
-                                    body: JSON.stringify({
-                                        collaborator_id: collaboratorId,
-                                        date: date
-                                    })
-                                })
-                                .then(response => response.json())
-                                .then(data => {
-                                    if (data.success) {
-                                        // Guarda o tipo antigo antes de atualizar a classe
-                                        const oldType = badge.className.match(/badge-([a-z_]+)/)?.[1];
+            // Clique na célula da grade para alternar folga/trabalho (AJAX)
+            document.querySelectorAll('.schedule-day-cell[data-collaborator]').forEach(cell => {
+                cell.addEventListener('click', function() {
+                    const collaboratorId = this.dataset.collaborator;
+                    const date = this.dataset.date;
+                    const badge = this.querySelector('.schedule-badge');
+                    const row = this.closest('tr');
 
-                                        // Atualiza a badge do dia clicado instantaneamente
-                                        badge.className =
-                                            `badge badge-${data.type} w-100 py-1 schedule-badge`;
-                                        badge.textContent = data.label;
-                                        badge.title = data.type;
+                    fetch("{{ route('vacation_manager.work_schedules.toggle') }}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                collaborator_id: collaboratorId,
+                                date: date
+                            })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                // Guarda o tipo antigo antes de atualizar a classe
+                                const oldType = badge.className.match(/badge-([a-z_]+)/)?.[1];
 
-                                        // Atualiza automaticamente o contador de folgas da linha sem precisar dar F5
-                                        const totalFolgasBadge = row.querySelector(
-                                            'td:last-child .badge');
-                                        if (totalFolgasBadge) {
-                                            let currentFolgas = parseInt(totalFolgasBadge
-                                                .textContent) || 0;
+                                // Atualiza a badge do dia clicado instantaneamente
+                                badge.className =
+                                    `badge badge-${data.type} w-100 py-1 schedule-badge`;
+                                badge.textContent = data.label;
+                                badge.title = data.type;
 
-                                            if (data.type === 'day_off') {
-                                                currentFolgas++; // Se virou folga, soma 1
-                                            } else if (oldType === 'day_off') {
-                                                currentFolgas = Math.max(0, currentFolgas -
-                                                    1); // Se deixou de ser folga, subtrai 1
-                                            }
+                                // Atualiza automaticamente o contador de folgas da linha sem precisar dar F5
+                                const totalFolgasBadge = row.querySelector(
+                                    'td:last-child .badge');
+                                if (totalFolgasBadge) {
+                                    let currentFolgas = parseInt(totalFolgasBadge
+                                        .textContent) || 0;
 
-                                            totalFolgasBadge.textContent = currentFolgas;
-                                        }
-                                    } else {
-                                        alert(data.message ||
-                                            'Não foi possível alterar este registro.');
+                                    if (data.type === 'day_off') {
+                                        currentFolgas++; // Se virou folga, soma 1
+                                    } else if (oldType === 'day_off') {
+                                        currentFolgas = Math.max(0, currentFolgas -
+                                            1); // Se deixou de ser folga, subtrai 1
                                     }
-                                })
-                                .catch(error => console.error('Erro ao atualizar escala:', error));
-                        });
-                    });
+
+                                    totalFolgasBadge.textContent = currentFolgas;
+                                }
+                            } else {
+                                alert(data.message ||
+                                    'Não foi possível alterar este registro.');
+                            }
+                        })
+                        .catch(error => console.error('Erro ao atualizar escala:', error));
+                });
+            });
+        });
     </script>
 @endpush
