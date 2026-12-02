@@ -23,6 +23,8 @@ class OptionController extends Controller
         'whatsapp_ip' => '',
         'whatsapp_user' => '',
         'whatsapp_token' => '',
+        'enterprise' => '',
+        'scale_report_header' => '',
 
         'themer' => 'header.css',
     ];
@@ -363,6 +365,16 @@ class OptionController extends Controller
                 'max:255',
                 Rule::in($availableThemes),
             ],
+            'enterprise' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'scale_report_header' => [
+                'nullable',
+                'string',
+                'max:2000',
+            ],
         ], [
             'hours_Generation.required' => 'Informe as horas de geração.',
             'hours_Generation.integer' => 'As horas de geração devem ser um número inteiro.',
@@ -385,6 +397,8 @@ class OptionController extends Controller
             'whatsapp_ip.max' => 'O endereço da API deve ter no máximo 255 caracteres.',
             'whatsapp_user.max' => 'O usuário da API deve ter no máximo 255 caracteres.',
             'whatsapp_token.max' => 'O token deve ter no máximo 1.000 caracteres.',
+            'enterprise.max' => 'O nome da empresa deve ter no máximo 255 caracteres.',
+            'scale_report_header.max' => 'O cabeçalho do relatório de escala deve ter no máximo 2.000 caracteres.',
 
             'themer.required' => 'Selecione um tema.',
             'themer.max' => 'O tema deve ter no máximo 255 caracteres.',

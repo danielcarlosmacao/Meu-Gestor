@@ -350,6 +350,92 @@
 
 
 
+
+                {{-- =====================================================
+                RELATÓRIOS E EMPRESA
+            ====================================================== --}}
+
+                <div class="card shadow-sm border-0 mb-4">
+
+                    <div class="card-header bg-white py-3">
+
+                        <div class="d-flex align-items-center gap-3">
+
+                            <span class="fs-4 text-info">
+                                <i class="bi bi-building"></i>
+                            </span>
+
+                            <div>
+                                <h5 class="mb-0">
+                                    Empresa e Relatórios
+                                </h5>
+
+                                <small class="text-muted">
+                                    Informações exibidas nos relatórios e documentos do sistema.
+                                </small>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <div class="row g-4">
+
+                            <div class="col-md-6">
+
+                                <label for="enterprise" class="form-label">
+                                    Nome da empresa
+                                </label>
+
+                                <input type="text" id="enterprise" name="enterprise"
+                                    class="form-control @error('enterprise') is-invalid @enderror"
+                                    value="{{ old('enterprise', $options['enterprise'] ?? '') }}"
+                                    placeholder="Ex: Empresa ABC Ltda" maxlength="255">
+
+                                @error('enterprise')
+                                    <div class="invalid-feedback">
+                                        {{ $message }}
+                                    </div>
+                                @enderror
+
+                                <div class="form-text">
+                                    Exibido no cabeçalho dos relatórios, como o relatório de escala.
+                                </div>
+
+                            </div>
+
+                            <div class="col-12">
+
+                                <label for="scale_report_header" class="form-label">
+                                    Cabeçalho do relatório de escala
+                                </label>
+
+                                <textarea id="scale_report_header" name="scale_report_header" rows="3"
+                                    class="form-control @error('scale_report_header') is-invalid @enderror"
+                                    placeholder="Texto ou observações exibidas no topo do relatório de escala..." maxlength="2000">{{ old('scale_report_header', $options['scale_report_header'] ?? '') }}</textarea>
+
+                                @error('scale_report_header')
+                                    <div class="invalid-feedback">
+                                        {{ $message }}
+                                    </div>
+                                @enderror
+
+                                <div class="form-text">
+                                    Permite múltiplas linhas. Aparece logo abaixo do nome da empresa no relatório de escala.
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
             </form>
             {{-- =====================================================
     AÇÕES
