@@ -12,7 +12,7 @@
     @php
         /*
          * Feriados fixos e datas específicas do município.
-         */
+         
         $holidays = [
             "{$year}-01-01" => 'Confraternização Universal',
             "{$year}-02-13" => 'Aniversário da cidade',
@@ -23,7 +23,7 @@
             "{$year}-11-02" => 'Finados',
             "{$year}-11-15" => 'Proclamação da República',
             "{$year}-12-25" => 'Natal',
-        ];
+        ];*/
 
         /*
          * Monta todo o mapa de férias uma única vez.
