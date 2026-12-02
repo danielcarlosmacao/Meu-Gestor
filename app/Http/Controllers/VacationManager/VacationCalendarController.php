@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Vacation;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
-use App\Models\holiday;
+use App\Models\Holiday;
 
 
 class VacationCalendarController extends Controller
