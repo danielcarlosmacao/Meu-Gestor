@@ -15,17 +15,33 @@ class WorkSchedulesController extends Controller
 {
     public function index($date = null)
     {
+        if ($date && preg_match('/^(\d{1,2})-(\d{2})$/', $date, $matches)) {
+            $monthInt = (int) $matches[1];
+            $yearInt = (int) ('20' . $matches[2]);
 
-        if ($date && preg_match('/^(\d{2})-(\d{2})$/', $date, $matches)) {
-            $month = $matches[1];
-            $year = '20' . $matches[2];
+            if ($monthInt >= 1 && $monthInt <= 12) {
+                $canonicalDate = str_pad((string) $monthInt, 2, '0', STR_PAD_LEFT) . '-' . $matches[2];
+
+                // Redireciona 1-27 para 01-27 para manter uma única URL canônica
+                if ($date !== $canonicalDate) {
+                    return redirect()->route('vacation_manager.work_schedules.index', [
+                        'date' => $canonicalDate,
+                    ]);
+                }
+
+                $month = str_pad((string) $monthInt, 2, '0', STR_PAD_LEFT);
+                $year = (string) $yearInt;
+            } else {
+                $month = date('m');
+                $year = date('Y');
+            }
         } else {
             $month = date('m');
             $year = date('Y');
         }
 
-        $startOfMonth = Carbon::createFromDate($year, $month, 1)->startOfMonth();
-        $endOfMonth = Carbon::createFromDate($year, $month, 1)->endOfMonth();
+        $startOfMonth = Carbon::createFromDate((int) $year, (int) $month, 1)->startOfMonth();
+        $endOfMonth = Carbon::createFromDate((int) $year, (int) $month, 1)->endOfMonth();
 
         // Pega o domingo da primeira semana e o sábado da última semana para fechar a grade completa
         $startOfCalendar = $startOfMonth->copy()->subDays($startOfMonth->dayOfWeek); // Domingo
@@ -135,6 +151,11 @@ class WorkSchedulesController extends Controller
     // Método para o botão Atualizar jornada
     public function recalculate(Request $request)
     {
+        $request->merge([
+            'month' => is_numeric($request->input('month')) ? (int) $request->input('month') : $request->input('month'),
+            'year'  => is_numeric($request->input('year')) ? (int) $request->input('year') : $request->input('year'),
+        ]);
+
         $request->validate([
             'month' => 'required|integer|between:1,12',
             'year' => 'required|integer|digits:4',
@@ -144,19 +165,17 @@ class WorkSchedulesController extends Controller
             'apply_holidays' => 'required|in:0,1',
         ]);
 
-        $month = $request->input('month');
-        $year = $request->input('year');
+        $month = (int) $request->input('month');
+        $year = (int) $request->input('year');
 
         $openSunday = $request->input('open_sunday') == '1';
         $generateAllDays = $request->input('generate_all_days') == '1';
         $applyVacations = $request->input('apply_vacations') == '1';
-        $applyHolidays = $request->input('apply_holidays') == '1'; // Guardado para o futuro
+        $applyHolidays = $request->input('apply_holidays') == '1';
 
-        // Define o período do mês selecionado
         $startOfMonth = Carbon::create($year, $month, 1)->startOfMonth();
         $endOfMonth = Carbon::create($year, $month, 1)->endOfMonth();
 
-        // Busca colaboradores ativos com escala 6x1 ou 5x2
         $collaborators = Collaborator::query()
             ->where('status', 'active')
             ->whereIn('work_scale', ['6x1', '5x2'])
@@ -166,11 +185,8 @@ class WorkSchedulesController extends Controller
 
             foreach ($collaborators as $collaborator) {
 
-
-
                 // 1. REGRA DE FERIADOS (Se habilitado)
                 if ($applyHolidays) {
-                    // Busca todos os feriados cadastrados
                     $holidays = DB::table('holidays')->get();
 
                     foreach ($holidays as $holiday) {
@@ -178,16 +194,13 @@ class WorkSchedulesController extends Controller
                         $targetDate = null;
 
                         if ($holiday->type === 'appellant') {
-                            // Feriado recorrente: Pega o dia e mês do feriado e aplica no ano/mês atual da tela
                             $targetDate = Carbon::create($year, $holidayDate->month, $holidayDate->day);
                         } elseif ($holiday->type === 'unique') {
-                            // Feriado único: Valida o ano exato
-                            if ($holidayDate->year == $year) {
+                            if ((int) $holidayDate->year === $year) {
                                 $targetDate = $holidayDate;
                             }
                         }
 
-                        // Se a data calculada cair exatamente dentro do mês que está sendo processado
                         if ($targetDate && $targetDate->between($startOfMonth, $endOfMonth)) {
                             WorkSchedule::updateOrCreate(
                                 [
@@ -202,7 +215,7 @@ class WorkSchedulesController extends Controller
                     }
                 }
 
-                // 2. REGRA DE DOMINGOS (Se a empresa não abre aos domingos)
+                // 2. REGRA DE DOMINGOS
                 if ($openSunday) {
                     $current = $startOfMonth->copy();
                     while ($current <= $endOfMonth) {
@@ -221,12 +234,8 @@ class WorkSchedulesController extends Controller
                     }
                 }
 
-
-
-
-                // 3. REGRA DE FÉRIAS (Se habilitado)
+                // 3. REGRA DE FÉRIAS
                 if ($applyVacations) {
-                    // Busca férias do colaborador que interagem com o mês selecionado
                     $vacations = DB::table('vacations')
                         ->where('collaborator_id', $collaborator->id)
                         ->whereNull('deleted_at')
@@ -257,18 +266,16 @@ class WorkSchedulesController extends Controller
                     }
                 }
 
-                // 4. GERAR TODOS OS DIAS (Regra final: preenche o restante do mês com 'work')
+                // 4. GERAR TODOS OS DIAS
                 if ($generateAllDays) {
                     $current = $startOfMonth->copy();
                     while ($current <= $endOfMonth) {
                         $dateStr = $current->format('Y-m-d');
 
-                        // Verifica se já existe algum registro para este dia (ex: day_off de domingo ou vacation)
                         $exists = WorkSchedule::where('collaborator_id', $collaborator->id)
                             ->where('date', $dateStr)
                             ->exists();
 
-                        // Se não existir nada lançado, preenche como 'work' (T)
                         if (!$exists) {
                             WorkSchedule::create([
                                 'collaborator_id' => $collaborator->id,
@@ -296,15 +303,13 @@ class WorkSchedulesController extends Controller
             }
         });
 
-        $monthPadded = str_pad($month, 2, '0', STR_PAD_LEFT);
-        $yearShort = substr($year, -2);
-
+        $monthPadded = str_pad((string) $month, 2, '0', STR_PAD_LEFT);
+        $yearShort = substr((string) $year, -2);
 
         return redirect()->route('vacation_manager.work_schedules.index', [
             'date' => "{$monthPadded}-{$yearShort}"
         ])->with('success', 'Jornada recalculada com sucesso!');
     }
-
 
 
     public function myscale($collaboratorId, $date)
@@ -579,7 +584,7 @@ class WorkSchedulesController extends Controller
             'scale_report_header' => class_exists(SettingService::class) && method_exists(SettingService::class, 'get')
                 ? (SettingService::get('scale_report_header') ?? '')
                 : '',
-        ];*/ 
+        ];*/
 
         return view('vacation_manager.work_schedules.releases_report', compact(
             'reportRows',
