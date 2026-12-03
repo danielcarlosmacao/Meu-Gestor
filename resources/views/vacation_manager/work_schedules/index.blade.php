@@ -126,9 +126,13 @@
             border-right: 2px solid #334155 !important;
         }
 
+        .prev-month-day-off {
+            box-shadow: inset 0 -1px 0 rgb(255, 204, 145) !important;
+        }
+
         /* =========================================
-                           ESTILOS DE IMPRESSÃO (CTRL + P)
-                           ========================================= */
+                                       ESTILOS DE IMPRESSÃO (CTRL + P)
+                                       ========================================= */
         @media print {
 
             /* Força o navegador a imprimir as cores de fundo (badges vermelho/amarelo) */
@@ -372,6 +376,10 @@
                                             $type = $schedule ? $schedule->type : 'work';
                                             $isCurrentMonth = $dt->month == $startOfMonth->month;
                                             $isSaturday = $dt->isSaturday();
+                                            $dayNum = (int) $dt->format('d');
+                                            $hadDayOffPrevMonth =
+                                                $isCurrentMonth &&
+                                                !empty($prevMonthDayOffMap[$colaborador->id][$dayNum]);
 
                                             $label = match ($type) {
                                                 'work' => 'T',
@@ -396,11 +404,11 @@
                                             };
                                         @endphp
 
-                                        <td class="{{ !$isCurrentMonth ? 'bg-light opacity-50' : '' }} {{ $isSaturday ? 'weekend-divider' : '' }} schedule-day-cell"
+                                        <td class="{{ !$isCurrentMonth ? 'bg-light opacity-50' : '' }} {{ $isSaturday ? 'weekend-divider' : '' }} {{ $hadDayOffPrevMonth ? 'prev-month-day-off' : '' }} schedule-day-cell"
                                             data-collaborator="{{ $colaborador->id }}" data-date="{{ $dateKey }}">
                                             <span class="badge badge-{{ $type }} w-100 py-1 schedule-badge"
                                                 style="font-size: 0.7rem;"
-                                                title="{{ $titleText }} - {{ $dateKey }}">
+                                                title="{{ $titleText }} - {{ $dateKey }}{{ $hadDayOffPrevMonth ? ' (Folga no dia ' . $dt->format('d') . ' do mês anterior)' : '' }}">
                                                 {{ $label }}
                                             </span>
                                         </td>

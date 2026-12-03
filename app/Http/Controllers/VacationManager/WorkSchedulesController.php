@@ -78,6 +78,21 @@ class WorkSchedulesController extends Controller
             }
         }
 
+        $prevMonthStart = $startOfMonth->copy()->subMonth()->startOfMonth();
+        $prevMonthEnd = $prevMonthStart->copy()->endOfMonth();
+
+        $prevMonthSchedules = WorkSchedule::whereIn('collaborator_id', $colaboradores->pluck('id'))
+            ->where('type', 'day_off')
+            ->whereBetween('date', [$prevMonthStart->format('Y-m-d'), $prevMonthEnd->format('Y-m-d')])
+            ->get();
+
+        $prevMonthDayOffMap = [];
+        foreach ($prevMonthSchedules as $prevSchedule) {
+            $collabId = (int) $prevSchedule->collaborator_id;
+            $dayNumber = (int) Carbon::parse($prevSchedule->date)->format('d');
+            $prevMonthDayOffMap[$collabId][$dayNumber] = true;
+        }
+
         return view('vacation_manager.work_schedules.index', compact(
             'colaboradores',
             'daysList',
@@ -85,7 +100,8 @@ class WorkSchedulesController extends Controller
             'month',
             'year',
             'startOfMonth',
-            'isScheduleVisible'
+            'isScheduleVisible',
+            'prevMonthDayOffMap'
         ));
     }
 
