@@ -56,6 +56,7 @@ class WorkSchedulesController extends Controller
         $colaboradores = Collaborator::query()
             ->where('status', 'active')
             ->whereIn('work_scale', ['6x1', '5x2'])
+            ->orderBy('scale_group', 'asc')
             ->orderBy('name', 'asc')
             ->with(['workSchedules' => function ($query) use ($startOfCalendar, $endOfCalendar) {
                 $query->whereBetween('date', [$startOfCalendar, $endOfCalendar]);

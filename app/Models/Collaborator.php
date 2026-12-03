@@ -15,6 +15,7 @@ class Collaborator extends Model
         'admission_date',
         'user_id',
         'job_title_id',
+        'scale_group',
         'work_scale',
         'color',
         'status',
