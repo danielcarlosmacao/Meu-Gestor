@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\WorkSchedule;
 use App\Models\Collaborator;
+use App\Models\WorkScheduleVisibility;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,10 @@ class WorkSchedulesController extends Controller
             $month = date('m');
             $year = date('Y');
         }
+
+        $currentMonthYear = $month . '-' . substr($year, -2);
+        $visibilityValue = WorkScheduleVisibility::where('month_year', $currentMonthYear)->value('visible');
+        $isScheduleVisible = $visibilityValue === 'yes';
 
         $startOfMonth = Carbon::createFromDate((int) $year, (int) $month, 1)->startOfMonth();
         $endOfMonth = Carbon::createFromDate((int) $year, (int) $month, 1)->endOfMonth();
@@ -79,7 +84,8 @@ class WorkSchedulesController extends Controller
             'schedulesMap',
             'month',
             'year',
-            'startOfMonth'
+            'startOfMonth',
+            'isScheduleVisible'
         ));
     }
 
@@ -316,6 +322,36 @@ class WorkSchedulesController extends Controller
     {
         $collaborator = Collaborator::findOrFail($collaboratorId);
 
+
+        if ($date && preg_match('/^(\d{1,2})-(\d{2})$/', $date, $matches)) {
+            $monthInt = (int) $matches[1];
+            $yearInt = (int) ('20' . $matches[2]);
+
+            if ($monthInt >= 1 && $monthInt <= 12) {
+                $canonicalDate = str_pad((string) $monthInt, 2, '0', STR_PAD_LEFT) . '-' . $matches[2];
+
+                // Redireciona 1-27 para 01-27 para manter uma única URL canônica
+                if ($date !== $canonicalDate) {
+                    return redirect()->route('vacation_manager.work_schedules.index', [
+                        'date' => $canonicalDate,
+                    ]);
+                }
+
+                $month = str_pad((string) $monthInt, 2, '0', STR_PAD_LEFT);
+                $year = (string) $yearInt;
+            } else {
+                $month = date('m');
+                $year = date('Y');
+            }
+        } else {
+            $month = date('m');
+            $year = date('Y');
+        }
+
+        $currentMonthYear = $month . '-' . substr($year, -2);
+        $visibilityValue = WorkScheduleVisibility::where('month_year', $currentMonthYear)->value('visible');
+        $isScheduleVisible = $visibilityValue === 'yes';
+
         // Se o usuário NÃO tiver permissão de editar/gerenciar escalas E o user_id do colaborador for diferente do usuário logado
         if (!auth()->user()->can('collaborators.workschedule.edit') && (int) $collaborator->user_id !== (int) auth()->id()) {
             abort(403, 'Acesso restrito. Você só pode visualizar a sua própria escala.');
@@ -364,7 +400,8 @@ class WorkSchedulesController extends Controller
             'carbonDate',
             'schedules',
             'weeks',
-            'startOfMonth'
+            'startOfMonth',
+            'isScheduleVisible'
         ));
     }
 
@@ -391,7 +428,7 @@ class WorkSchedulesController extends Controller
         $showDayOff = $request->has('show_day_off') ? $request->input('show_day_off') == '1' : true;
 
         // Define quais tipos buscar com base no checkbox
-        $types = ['holiday','medical_leave', 'maternity_leave', 'lack'];
+        $types = ['holiday', 'medical_leave', 'maternity_leave', 'lack'];
         if ($showDayOff) {
             $types[] = 'day_off';
         }
@@ -730,5 +767,41 @@ class WorkSchedulesController extends Controller
             'success' => true,
             'message' => $newType === 'day_off' ? 'Folga adicionada com sucesso!' : 'Folga removida com sucesso!'
         ]);
+    }
+
+    public function toggleVisibility(string $monthYear)
+    {
+        $normalized = preg_match('/^(\d{1,2})-(\d{2})$/', $monthYear, $matches)
+            ? str_pad((string) (int) $matches[1], 2, '0', STR_PAD_LEFT) . '-' . $matches[2]
+            : $monthYear;
+
+        $record = WorkScheduleVisibility::where('month_year', $normalized)->first();
+
+        if (!$record) {
+            $record = WorkScheduleVisibility::create([
+                'month_year' => $normalized,
+                'visible' => 'yes',
+            ]);
+            $newState = 'yes';
+        } else {
+            $newState = $record->visible === 'yes' ? 'no' : 'yes';
+            $record->update(['visible' => $newState]);
+        }
+
+        activity()
+            ->causedBy(auth()->user())
+            ->performedOn($record)
+            ->withProperties([
+                'month_year' => $normalized,
+                'visible' => $newState,
+            ])
+            ->log('Visibilidade da escala alterada');
+
+        return back()->with(
+            'success',
+            $newState === 'yes'
+                ? "Escala {$normalized} marcada como visível para a equipe."
+                : "Escala {$normalized} marcada como oculta para a equipe."
+        );
     }
 }

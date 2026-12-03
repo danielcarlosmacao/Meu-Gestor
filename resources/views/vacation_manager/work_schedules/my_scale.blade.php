@@ -159,12 +159,15 @@
                                         };
                                     @endphp
                                     <td class="{{ !$isCurrentMonth ? 'text-muted-cell' : '' }}">
+
                                         <span class="day-number">{{ $dt->format('d') }}</span>
-                                        @if ($type)
-                                            <div class="badge badge-{{ $type }} w-100 py-1 text-center mt-1 {{ !$isCurrentMonth ? 'opacity-75' : '' }}"
-                                                style="font-size: 0.75rem;">
-                                                {{ $shortLabel }}
-                                            </div>
+                                        @if ($isScheduleVisible)
+                                            @if ($type)
+                                                <div class="badge badge-{{ $type }} w-100 py-1 text-center mt-1 {{ !$isCurrentMonth ? 'opacity-75' : '' }}"
+                                                    style="font-size: 0.75rem;">
+                                                    {{ $shortLabel }}
+                                                </div>
+                                            @endif
                                         @endif
                                     </td>
                                 @endforeach

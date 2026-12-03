@@ -127,8 +127,8 @@
         }
 
         /* =========================================
-                   ESTILOS DE IMPRESSÃO (CTRL + P)
-                   ========================================= */
+                           ESTILOS DE IMPRESSÃO (CTRL + P)
+                           ========================================= */
         @media print {
 
             /* Força o navegador a imprimir as cores de fundo (badges vermelho/amarelo) */
@@ -298,13 +298,36 @@
         </div>
 
         <!-- Grade Calendário do Mês -->
+        @php
+            $currentMonthYear = str_pad($month, 2, '0', STR_PAD_LEFT) . '-' . substr($year, -2);
+            $isScheduleVisible = ($isScheduleVisible ?? false) === true;
+        @endphp
+
         <div class="card shadow-sm border-0">
             <div class="card-body p-0">
                 <div class="schedule-grid-container">
                     <table class="table table-bordered table-hover mb-0 schedule-table">
                         <thead class="table-light">
                             <tr>
-                                <th class="text-start ps-3 sticky-col" style="z-index: 3;">Colaborador</th>
+                                <th class="text-start ps-3 sticky-col" style="z-index: 3;">
+                                    <div class="d-flex align-items-center justify-content-between pe-1">
+                                        <span>Colaborador</span>
+
+                                        @can('collaborators.workschedule.edit')
+                                            <form
+                                                action="{{ route('vacation_manager.work_schedules.visibility.toggle', ['monthYear' => $currentMonthYear]) }}"
+                                                method="POST" class="d-inline m-0">
+                                                @csrf
+                                                <button type="submit"
+                                                    class="btn btn-link p-0 border-0 {{ $isScheduleVisible ? 'text-success' : 'text-danger' }}"
+                                                    style="font-size: 0.9rem; line-height: 1;"
+                                                    title="{{ $isScheduleVisible ? 'Escala do mês visível para a equipe (clique para ocultar)' : 'Escala do mês não liberada/oculta para a equipe (clique para ativar)' }}">
+                                                    <i class="bi {{ $isScheduleVisible ? 'bi-eye' : 'bi-eye-slash' }}"></i>
+                                                </button>
+                                            </form>
+                                        @endcan
+                                    </div>
+                                </th>
                                 @foreach ($daysList as $dt)
                                     @php
                                         $isCurrentMonth = $dt->month == $startOfMonth->month;
@@ -335,7 +358,7 @@
                                             <div class="d-flex align-items-center gap-1 flex-shrink-0">
                                                 <span class="badge bg-secondary text-light"
                                                     style="font-size: 0.55rem;">{{ $colaborador->work_scale }}</span>
-                                                <a href="{{ url('/vacation_manager/work_schedules/' . $colaborador->id . '/' . $month . '-' . substr($year, -2)) }}"
+                                                <a href="{{ url('/vacation_manager/work_schedules/' . $colaborador->id . '/' . $currentMonthYear) }}"
                                                     target="_blank" class="text-secondary" title="Ver escala individual">
                                                     <i class="bi bi-eye"></i>
                                                 </a>
