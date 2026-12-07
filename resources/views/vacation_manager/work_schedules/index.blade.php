@@ -131,8 +131,8 @@
         }
 
         /* =========================================
-                                       ESTILOS DE IMPRESSÃO (CTRL + P)
-                                       ========================================= */
+                                                   ESTILOS DE IMPRESSÃO (CTRL + P)
+                                                   ========================================= */
         @media print {
 
             /* Força o navegador a imprimir as cores de fundo (badges vermelho/amarelo) */
@@ -305,6 +305,7 @@
         @php
             $currentMonthYear = str_pad($month, 2, '0', STR_PAD_LEFT) . '-' . substr($year, -2);
             $isScheduleVisible = ($isScheduleVisible ?? false) === true;
+            $weeksChunked = array_chunk($daysList, 7);
         @endphp
 
         <div class="card shadow-sm border-0">
@@ -312,8 +313,9 @@
                 <div class="schedule-grid-container">
                     <table class="table table-bordered table-hover mb-0 schedule-table">
                         <thead class="table-light">
+                            {{-- Linha superior com a semana do ano (ex: S49, S50 ou apenas 49, 50) --}}
                             <tr>
-                                <th class="text-start ps-3 sticky-col" style="z-index: 3;">
+                                <th rowspan="2" class="text-start ps-3 sticky-col align-middle" style="z-index: 3;">
                                     <div class="d-flex align-items-center justify-content-between pe-1">
                                         <span>Colaborador</span>
 
@@ -332,6 +334,28 @@
                                         @endcan
                                     </div>
                                 </th>
+
+                                @foreach ($weeksChunked as $weekIndex => $weekDays)
+                                    @php
+                                        // Usa a quarta-feira (ou o domingo) para evitar confusão na viragem do ano
+                                        $refDay = $weekDays[3] ?? $weekDays[0];
+                                        $weekNumber = (int) $refDay->weekOfYear;
+                                        $isLastWeek = $weekIndex === count($weeksChunked) - 1;
+                                    @endphp
+                                    <th colspan="{{ count($weekDays) }}"
+                                        class="text-center bg-body-secondary text-dark fw-semibold py-1 {{ !$isLastWeek ? 'weekend-divider' : '' }}"
+                                        style="font-size: 0.7rem;"
+                                        title="Semana {{ $weekNumber }} do ano ({{ $refDay->year }})">
+                                        {{ $weekNumber }}
+                                    </th>
+                                @endforeach
+
+                                <th rowspan="2" class="text-center bg-light align-middle" style="min-width: 60px;"
+                                    title="Total de Folgas">F</th>
+                            </tr>
+
+                            {{-- Linha dos dias da semana e números dos dias --}}
+                            <tr>
                                 @foreach ($daysList as $dt)
                                     @php
                                         $isCurrentMonth = $dt->month == $startOfMonth->month;
@@ -346,8 +370,6 @@
                                         <div style="font-size: 0.75rem;">{{ $dt->format('d') }}</div>
                                     </th>
                                 @endforeach
-                                <th class="text-center bg-light align-middle" style="min-width: 60px;"
-                                    title="Total de Folgas">F</th>
                             </tr>
                         </thead>
                         <tbody>
