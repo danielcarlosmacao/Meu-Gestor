@@ -821,4 +821,224 @@ class WorkSchedulesController extends Controller
                 : "Escala {$normalized} marcada como oculta para a equipe."
         );
     }
+
+
+    public function applyWeeksPattern(Request $request)
+    {
+        $request->validate([
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'collaborator_ids' => 'required|array|min:1',
+            'collaborator_ids.*' => 'integer|exists:collaborators,id',
+            'even_week_action' => 'required|in:saturday,midweek,none',
+            'odd_week_action' => 'required|in:saturday,midweek,none',
+        ]);
+
+        $startDate = Carbon::parse($request->input('start_date'))->startOfDay();
+        $endDate = Carbon::parse($request->input('end_date'))->startOfDay();
+        $collaboratorIds = array_map('intval', $request->input('collaborator_ids'));
+        $evenAction = $request->input('even_week_action');
+        $oddAction = $request->input('odd_week_action');
+
+        $collaborators = Collaborator::query()
+            ->whereIn('id', $collaboratorIds)
+            ->where('status', 'active')
+            ->get();
+
+        // Agrupa APENAS os dias dentro de [$startDate, $endDate] por semana (Domingo a Sábado)
+        $weeks = [];
+        $current = $startDate->copy();
+        while ($current <= $endDate) {
+            $weekStart = $current->copy()->startOfWeek(Carbon::SUNDAY);
+            $weekKey = $weekStart->format('Y-m-d');
+            $weeks[$weekKey]['start'] = $weekStart;
+            $weeks[$weekKey]['days'][] = $current->copy();
+            $current->addDay();
+        }
+
+        // Calcula o número da semana do ano (Semana 1 = primeiro domingo do ano, ex: 03/01/2027)
+        $getYearWeekNumber = function (Carbon $weekStart): ?int {
+            $year = (int) $weekStart->year;
+            $firstWeekSunday = Carbon::create($year, 1, 1);
+            if (!$firstWeekSunday->isSunday()) {
+                $firstWeekSunday = $firstWeekSunday->next(Carbon::SUNDAY);
+            }
+
+            if ($weekStart->lt($firstWeekSunday)) {
+                return null;
+            }
+
+            return (int) ($firstWeekSunday->diffInWeeks($weekStart) + 1);
+        };
+
+        // Busca folgas (day_off) existentes no intervalo para saber quais dias úteis já têm folga
+        $occupiedByDate = [];
+        $allExistingOff = WorkSchedule::where('type', 'day_off')
+            ->whereBetween('date', [
+                $startDate->copy()->subDays(14)->format('Y-m-d'),
+                $endDate->copy()->addDays(7)->format('Y-m-d'),
+            ])
+            ->get();
+
+        foreach ($allExistingOff as $offRow) {
+            $dStr = Carbon::parse($offRow->date)->format('Y-m-d');
+            $occupiedByDate[$dStr][(int) $offRow->collaborator_id] = true;
+        }
+
+        // Descobre a última folga de meio de semana (seg a sex) de cada colaborador antes de $startDate
+        $lastWeekdayIndexByCollaborator = [];
+        foreach ($collaborators as $collaborator) {
+            $cId = (int) $collaborator->id;
+            $lastOff = WorkSchedule::where('collaborator_id', $cId)
+                ->where('type', 'day_off')
+                ->where('date', '<', $startDate->format('Y-m-d'))
+                ->orderBy('date', 'desc')
+                ->get()
+                ->first(function ($row) {
+                    $dt = Carbon::parse($row->date);
+                    return !$dt->isSaturday() && !$dt->isSunday();
+                });
+
+            // dayOfWeekIso: 1 = Seg, 2 = Ter, 3 = Qua, 4 = Qui, 5 = Sex
+            $lastWeekdayIndexByCollaborator[$cId] = $lastOff
+                ? (int) Carbon::parse($lastOff->date)->dayOfWeekIso
+                : 0;
+        }
+
+        foreach ($weeks as $weekData) {
+            $weekNumber = $getYearWeekNumber($weekData['start']);
+            if ($weekNumber === null) {
+                continue;
+            }
+
+            $action = ($weekNumber % 2 === 0) ? $evenAction : $oddAction;
+            if ($action === 'none') {
+                continue;
+            }
+
+            // Dias úteis (segunda a sexta) da semana dentro do intervalo solicitado
+            $weekdaysInRange = array_values(array_filter($weekData['days'], function (Carbon $d) use ($startDate, $endDate) {
+                return $d->betweenIncluded($startDate, $endDate) && !$d->isSaturday() && !$d->isSunday();
+            }));
+
+            foreach ($collaborators as $collaborator) {
+                $cId = (int) $collaborator->id;
+
+                if ($action === 'saturday') {
+                    foreach ($weekData['days'] as $day) {
+                        if ($day->isSaturday() && $day->betweenIncluded($startDate, $endDate)) {
+                            $dateStr = $day->format('Y-m-d');
+                            $this->saveDayOff($cId, $dateStr);
+                            $occupiedByDate[$dateStr][$cId] = true;
+                        }
+                    }
+                    continue;
+                }
+
+                if ($action === 'midweek') {
+                    if (empty($weekdaysInRange)) {
+                        continue;
+                    }
+
+                    // Próximo dia da semana (1=Seg .. 5=Sex) a partir da última folga desse colaborador
+                    $prevIsoDay = $lastWeekdayIndexByCollaborator[$cId] ?? 0;
+                    $desiredIsoDay = ($prevIsoDay >= 1 && $prevIsoDay < 5) ? ($prevIsoDay + 1) : 1;
+
+                    // Encontra a data correspondente ao $desiredIsoDay dentro dos dias úteis da semana
+                    $candidate = null;
+                    foreach ($weekdaysInRange as $wd) {
+                        if ((int) $wd->dayOfWeekIso === $desiredIsoDay) {
+                            $candidate = $wd->copy();
+                            break;
+                        }
+                    }
+                    if (!$candidate) {
+                        $candidate = $weekdaysInRange[0]->copy();
+                    }
+
+                    $chosenDate = null;
+
+                    // 1.ª busca: a partir do dia desejado até o último dia útil da semana, procura dia sem ninguém de folga
+                    $startIdx = 0;
+                    foreach ($weekdaysInRange as $idx => $wd) {
+                        if ($wd->gte($candidate)) {
+                            $startIdx = $idx;
+                            break;
+                        }
+                    }
+
+                    for ($i = $startIdx; $i < count($weekdaysInRange); $i++) {
+                        $probeStr = $weekdaysInRange[$i]->format('Y-m-d');
+                        if (empty($occupiedByDate[$probeStr])) {
+                            $chosenDate = $weekdaysInRange[$i]->copy();
+                            break;
+                        }
+                    }
+
+                    // 2.ª busca: se não houver dia livre até o fim da semana, tenta antes de $startIdx dentro da semana
+                    if (!$chosenDate) {
+                        for ($i = 0; $i < $startIdx; $i++) {
+                            $probeStr = $weekdaysInRange[$i]->format('Y-m-d');
+                            if (empty($occupiedByDate[$probeStr])) {
+                                $chosenDate = $weekdaysInRange[$i]->copy();
+                                break;
+                            }
+                        }
+                    }
+
+                    // Se todos os dias úteis da semana já tiverem folga, lança no candidato mesmo assim (permitindo 2 no dia)
+                    if (!$chosenDate) {
+                        $chosenDate = $candidate->copy();
+                    }
+
+                    $chosenStr = $chosenDate->format('Y-m-d');
+                    $this->saveDayOff($cId, $chosenStr);
+
+                    $occupiedByDate[$chosenStr][$cId] = true;
+                    $lastWeekdayIndexByCollaborator[$cId] = (int) $chosenDate->dayOfWeekIso;
+                }
+            }
+        }
+
+        foreach ($collaborators as $collaborator) {
+            activity()
+                ->causedBy(auth()->user())
+                ->performedOn($collaborator)
+                ->withProperties([
+                    'start_date' => $startDate->format('Y-m-d'),
+                    'end_date' => $endDate->format('Y-m-d'),
+                    'even_week_action' => $evenAction,
+                    'odd_week_action' => $oddAction,
+                ])
+                ->log('Folgas por Semanas Pares/Ímpares Aplicadas');
+        }
+
+        $monthPadded = $startDate->format('m');
+        $yearShort = $startDate->format('y');
+
+        return redirect()->route('vacation_manager.work_schedules.index', [
+            'date' => "{$monthPadded}-{$yearShort}",
+        ])->with('success', 'Folgas das semanas pares/ímpares aplicadas com sucesso!');
+    }
+    private function saveDayOff(int $collaboratorId, string $date): void
+    {
+        $schedule = WorkSchedule::where('collaborator_id', $collaboratorId)
+            ->where('date', $date)
+            ->first();
+
+        // Respeita registros protegidos (férias, atestados, licenças, faltas, feriados)
+        if ($schedule && in_array($schedule->type, ['medical_leave', 'maternity_leave', 'lack', 'vacation', 'holiday'])) {
+            return;
+        }
+
+        WorkSchedule::updateOrCreate(
+            [
+                'collaborator_id' => $collaboratorId,
+                'date' => $date,
+            ],
+            [
+                'type' => 'day_off',
+            ]
+        );
+    }
 }

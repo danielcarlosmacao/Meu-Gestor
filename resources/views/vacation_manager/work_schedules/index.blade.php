@@ -131,8 +131,8 @@
         }
 
         /* =========================================
-                                                   ESTILOS DE IMPRESSÃO (CTRL + P)
-                                                   ========================================= */
+                                                           ESTILOS DE IMPRESSÃO (CTRL + P)
+                                                           ========================================= */
         @media print {
 
             /* Força o navegador a imprimir as cores de fundo (badges vermelho/amarelo) */
@@ -569,6 +569,13 @@
                     </div>
                 </div>
                 <div class="modal-footer">
+                
+            @can('collaborators.workschedule.edit')
+                <button type="button" class="btn dcm-btn-primary text-dark btn-sm fw-semibold" data-bs-toggle="modal"
+                    data-bs-target="#weeksPatternModal">
+                    <i class="bi bi-calendar2-week me-1"></i>Folgas automáticas
+                </button>
+            @endcan
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
                 </div>
             </div>
@@ -674,6 +681,7 @@
         </div>
     </div>
 
+    @include('vacation_manager.work_schedules.partials.weeks_pattern_modal')
 @endsection
 
 @push('scripts')

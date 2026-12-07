@@ -67,12 +67,15 @@ Route::middleware(['auth', 'permission:vacations.view'])->group(function () {
 
     Route::post('/vacation_manager/work_schedules/visibility/{monthYear}', [WorkSchedulesController::class, 'toggleVisibility'])
         ->name('vacation_manager.work_schedules.visibility.toggle');
-        
+
     // Rota do botão Atualizar Jornada (Recalcular)
     Route::post('/vacation_manager/work_schedules/recalculate', [WorkSchedulesController::class, 'recalculate'])
         ->name('vacation_manager.work_schedules.recalculate');
 
+    Route::post('/vacation_manager/work_schedules/apply-weeks', [WorkSchedulesController::class, 'applyWeeksPattern'])
+        ->name('vacation_manager.work_schedules.apply_weeks');
 
+        
     // ROTAS PARA HOLIDAYS
     Route::get('/vacation_manager/holidays', [HolidayController::class, 'index'])->name('vacation_manager.holidays.index');
     Route::post('/vacation_manager/holidays', [HolidayController::class, 'store'])->name('vacation_manager.holidays.store');
