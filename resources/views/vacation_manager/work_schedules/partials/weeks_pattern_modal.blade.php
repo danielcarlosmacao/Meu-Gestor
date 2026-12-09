@@ -152,6 +152,27 @@
                     </div>
 
                     <div class="row g-3">
+                        <!-- Semanas ímpares -->
+                        <div class="col-md-6">
+                            <div class="border rounded p-3 bg-light h-100">
+                                <label class="form-label fw-bold d-block mb-2">Semanas ímpares</label>
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="radio" name="odd_week_action" id="odd_sat"
+                                        value="saturday">
+                                    <label class="form-check-label" for="odd_sat">Folga os sábados</label>
+                                </div>
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="radio" name="odd_week_action" id="odd_mid"
+                                        value="midweek">
+                                    <label class="form-check-label" for="odd_mid">Folga meio de semana</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="odd_week_action" id="odd_none"
+                                        value="none" checked>
+                                    <label class="form-check-label" for="odd_none">Não lançar</label>
+                                </div>
+                            </div>
+                        </div>
                         <!-- Semanas pares -->
                         <div class="col-md-6">
                             <div class="border rounded p-3 bg-light h-100">
@@ -174,27 +195,6 @@
                             </div>
                         </div>
 
-                        <!-- Semanas ímpares -->
-                        <div class="col-md-6">
-                            <div class="border rounded p-3 bg-light h-100">
-                                <label class="form-label fw-bold d-block mb-2">Semanas ímpares</label>
-                                <div class="form-check mb-1">
-                                    <input class="form-check-input" type="radio" name="odd_week_action"
-                                        id="odd_sat" value="saturday">
-                                    <label class="form-check-label" for="odd_sat">Folga os sábados</label>
-                                </div>
-                                <div class="form-check mb-1">
-                                    <input class="form-check-input" type="radio" name="odd_week_action"
-                                        id="odd_mid" value="midweek">
-                                    <label class="form-check-label" for="odd_mid">Folga meio de semana</label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="odd_week_action"
-                                        id="odd_none" value="none" checked>
-                                    <label class="form-check-label" for="odd_none">Não lançar</label>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -283,7 +283,7 @@
         if (form) {
             form.addEventListener('submit', function(e) {
                 const anyChecked = listContainer.querySelectorAll('.collab-checkbox:checked').length >
-                0;
+                    0;
                 if (!anyChecked) {
                     e.preventDefault();
                     validationMsg.classList.remove('d-none');

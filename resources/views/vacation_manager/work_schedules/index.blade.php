@@ -127,12 +127,24 @@
         }
 
         .prev-month-day-off {
-            box-shadow: inset 0 -1px 0 rgb(255, 204, 145) !important;
+            box-shadow: inset 0 -1px 0 rgb(255, 241, 226) !important;
         }
 
+
+        /* Ênfase horizontal entre grupos de escala (scale_group) 
+        .schedule-table tr.group-divider td,
+        .schedule-table tr.group-divider th {
+            border-top: 1.3px solid #475569 !important;
+        }
+
+        .schedule-table tr.group-divider td.sticky-col {
+            border-top: 1.3px solid #0c0c0c !important;
+            background-color: #f8fafc;
+        }
+*/
         /* =========================================
-                                                           ESTILOS DE IMPRESSÃO (CTRL + P)
-                                                           ========================================= */
+                                                                   ESTILOS DE IMPRESSÃO (CTRL + P)
+                                                                   ========================================= */
         @media print {
 
             /* Força o navegador a imprimir as cores de fundo (badges vermelho/amarelo) */
@@ -373,96 +385,108 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse ($colaboradores as $colaborador)
-                                <tr>
-                                    <td class="text-start ps-2 fw-medium text-dark sticky-col">
-                                        <div class="d-flex align-items-center justify-content-between">
-                                            <div class="text-truncate" style="max-width: 150px;"
-                                                title="{{ $colaborador->name ?? $colaborador->nome }}">
-                                                {{ $colaborador->name ?? $colaborador->nome }}
+                                @php
+                                    $prevScaleGroup = null;
+                                @endphp
+                                @forelse ($colaboradores as $colaborador)
+                                    @php
+                                        $currentScaleGroup = (string) ($colaborador->scale_group ?? '');
+                                        $isNewGroup =
+                                            $prevScaleGroup !== null && $currentScaleGroup !== $prevScaleGroup;
+                                        $prevScaleGroup = $currentScaleGroup;
+                                    @endphp
+                                    <tr class="{{ $isNewGroup ? 'group-divider' : '' }}">
+                                        <td class="text-start ps-2 fw-medium text-dark sticky-col">
+                                            <div class="d-flex align-items-center justify-content-between">
+                                                <div class="text-truncate" style="max-width: 150px;"
+                                                    title="{{ $colaborador->name ?? $colaborador->nome }}">
+                                                    {{ $colaborador->name ?? $colaborador->nome }}
+                                                </div>
+                                                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                                    <span class="badge bg-secondary text-light"
+                                                        style="font-size: 0.55rem;">{{ $colaborador->scale_group }}</span>
+                                                    <a href="{{ url('/vacation_manager/work_schedules/' . $colaborador->id . '/' . $currentMonthYear) }}"
+                                                        target="_blank" class="text-secondary"
+                                                        title="Ver escala individual">
+                                                        <i class="bi bi-eye"></i>
+                                                    </a>
+                                                </div>
                                             </div>
-                                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                                                <span class="badge bg-secondary text-light"
-                                                    style="font-size: 0.55rem;">{{ $colaborador->work_scale }}</span>
-                                                <a href="{{ url('/vacation_manager/work_schedules/' . $colaborador->id . '/' . $currentMonthYear) }}"
-                                                    target="_blank" class="text-secondary" title="Ver escala individual">
-                                                    <i class="bi bi-eye"></i>
-                                                </a>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    @foreach ($daysList as $dt)
-                                        @php
-                                            $dateKey = $dt->format('Y-m-d');
-                                            $schedule = $schedulesMap[$colaborador->id][$dateKey] ?? null;
-                                            $type = $schedule ? $schedule->type : 'work';
-                                            $isCurrentMonth = $dt->month == $startOfMonth->month;
-                                            $isSaturday = $dt->isSaturday();
-                                            $dayNum = (int) $dt->format('d');
-                                            $hadDayOffPrevMonth =
-                                                $isCurrentMonth &&
-                                                !empty($prevMonthDayOffMap[$colaborador->id][$dayNum]);
-
-                                            $label = match ($type) {
-                                                'work' => 'T',
-                                                'day_off' => 'F',
-                                                'medical_leave' => 'A',
-                                                'maternity_leave' => 'M',
-                                                'vacation' => 'V',
-                                                'holiday' => 'H',
-                                                'lack' => 'L',
-                                                default => '-',
-                                            };
-
-                                            $titleText = match ($type) {
-                                                'work' => 'Trabalho',
-                                                'day_off' => 'Folga',
-                                                'medical_leave' => 'Licença Médica',
-                                                'maternity_leave' => 'Licença Maternidade',
-                                                'vacation' => 'Férias',
-                                                'holiday' => 'Feriado',
-                                                'lack' => 'Falta',
-                                                default => 'Outro',
-                                            };
-                                        @endphp
-
-                                        <td class="{{ !$isCurrentMonth ? 'bg-light opacity-50' : '' }} {{ $isSaturday ? 'weekend-divider' : '' }} {{ $hadDayOffPrevMonth ? 'prev-month-day-off' : '' }} schedule-day-cell"
-                                            data-collaborator="{{ $colaborador->id }}" data-date="{{ $dateKey }}">
-                                            <span class="badge badge-{{ $type }} w-100 py-1 schedule-badge"
-                                                style="font-size: 0.7rem;"
-                                                title="{{ $titleText }} - {{ $dateKey }}{{ $hadDayOffPrevMonth ? ' (Folga no dia ' . $dt->format('d') . ' do mês anterior)' : '' }}">
-                                                {{ $label }}
-                                            </span>
                                         </td>
-                                    @endforeach
+                                        @foreach ($daysList as $dt)
+                                            @php
+                                                $dateKey = $dt->format('Y-m-d');
+                                                $schedule = $schedulesMap[$colaborador->id][$dateKey] ?? null;
+                                                $type = $schedule ? $schedule->type : 'work';
+                                                $isCurrentMonth = $dt->month == $startOfMonth->month;
+                                                $isSaturday = $dt->isSaturday();
+                                                $dayNum = (int) $dt->format('d');
+                                                $hadDayOffPrevMonth =
+                                                    $isCurrentMonth &&
+                                                    !empty($prevMonthDayOffMap[$colaborador->id][$dayNum]);
 
-                                    <!-- Coluna com o Total de Folgas do Mês -->
-                                    <td class="text-center fw-bold bg-light align-middle">
-                                        @php
-                                            $totalFolgas = 0;
-                                            foreach ($daysList as $dt) {
-                                                if ($dt->month == $startOfMonth->month) {
-                                                    $dateKey = $dt->format('Y-m-d');
-                                                    if (
-                                                        isset($schedulesMap[$colaborador->id][$dateKey]) &&
-                                                        $schedulesMap[$colaborador->id][$dateKey]->type === 'day_off'
-                                                    ) {
-                                                        $totalFolgas++;
+                                                $label = match ($type) {
+                                                    'work' => 'T',
+                                                    'day_off' => 'F',
+                                                    'medical_leave' => 'A',
+                                                    'maternity_leave' => 'M',
+                                                    'vacation' => 'V',
+                                                    'holiday' => 'H',
+                                                    'lack' => 'L',
+                                                    default => '-',
+                                                };
+
+                                                $titleText = match ($type) {
+                                                    'work' => 'Trabalho',
+                                                    'day_off' => 'Folga',
+                                                    'medical_leave' => 'Licença Médica',
+                                                    'maternity_leave' => 'Licença Maternidade',
+                                                    'vacation' => 'Férias',
+                                                    'holiday' => 'Feriado',
+                                                    'lack' => 'Falta',
+                                                    default => 'Outro',
+                                                };
+                                            @endphp
+
+                                            <td class="{{ !$isCurrentMonth ? 'bg-light opacity-50' : '' }} {{ $isSaturday ? 'weekend-divider' : '' }} {{ $hadDayOffPrevMonth ? 'prev-month-day-off' : '' }} schedule-day-cell"
+                                                data-collaborator="{{ $colaborador->id }}"
+                                                data-date="{{ $dateKey }}">
+                                                <span class="badge badge-{{ $type }} w-100 py-1 schedule-badge"
+                                                    style="font-size: 0.7rem;"
+                                                    title="{{ $titleText }} - {{ $dateKey }}{{ $hadDayOffPrevMonth ? ' (Folga no dia ' . $dt->format('d') . ' do mês anterior)' : '' }}">
+                                                    {{ $label }}
+                                                </span>
+                                            </td>
+                                        @endforeach
+
+                                        <!-- Coluna com o Total de Folgas do Mês -->
+                                        <td class="text-center fw-bold bg-light align-middle">
+                                            @php
+                                                $totalFolgas = 0;
+                                                foreach ($daysList as $dt) {
+                                                    if ($dt->month == $startOfMonth->month) {
+                                                        $dateKey = $dt->format('Y-m-d');
+                                                        if (
+                                                            isset($schedulesMap[$colaborador->id][$dateKey]) &&
+                                                            $schedulesMap[$colaborador->id][$dateKey]->type ===
+                                                                'day_off'
+                                                        ) {
+                                                            $totalFolgas++;
+                                                        }
                                                     }
                                                 }
-                                            }
-                                        @endphp
-                                        <span class="badge bg-warning text-dark px-2 py-1"
-                                            style="font-size: 0.75rem;">{{ $totalFolgas }}</span>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="{{ count($daysList) + 2 }}" class="text-center py-4 text-muted">
-                                        Nenhum colaborador ativo encontrado com escala 6x1 ou 5x2.
-                                    </td>
-                                </tr>
-                            @endforelse
+                                            @endphp
+                                            <span class="badge bg-warning text-dark px-2 py-1"
+                                                style="font-size: 0.75rem;">{{ $totalFolgas }}</span>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="{{ count($daysList) + 2 }}" class="text-center py-4 text-muted">
+                                            Nenhum colaborador ativo encontrado com escala 6x1 ou 5x2.
+                                        </td>
+                                    </tr>
+                                @endforelse
                         </tbody>
                     </table>
                 </div>
@@ -569,13 +593,13 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                
-            @can('collaborators.workschedule.edit')
-                <button type="button" class="btn dcm-btn-primary text-dark btn-sm fw-semibold" data-bs-toggle="modal"
-                    data-bs-target="#weeksPatternModal">
-                    <i class="bi bi-calendar2-week me-1"></i>Folgas automáticas
-                </button>
-            @endcan
+
+                    @can('collaborators.workschedule.edit')
+                        <button type="button" class="btn dcm-btn-primary text-dark btn-sm fw-semibold"
+                            data-bs-toggle="modal" data-bs-target="#weeksPatternModal">
+                            <i class="bi bi-calendar2-week me-1"></i>Folgas automáticas
+                        </button>
+                    @endcan
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
                 </div>
             </div>
