@@ -116,12 +116,39 @@
             </div>
 
             <div class="d-flex align-items-center gap-2">
-                <!-- Seletor de Mês e Ano -->
-                <div class="d-flex align-items-center bg-white border rounded px-3 py-1 shadow-sm">
-                    <label for="monthYearPicker" class="form-label mb-0 me-2 fw-semibold text-secondary">Mês/Ano:</label>
-                    <input type="month" id="monthYearPicker"
-                        value="{{ $year }}-{{ str_pad($month, 2, '0', STR_PAD_LEFT) }}"
-                        class="form-control form-control-sm border-0 shadow-none">
+                @php
+                    $currentPeriod = \Carbon\Carbon::createFromDate($year, $month, 1)->startOfMonth();
+                    $prevPeriod = $currentPeriod->copy()->subMonth();
+                    $nextPeriod = $currentPeriod->copy()->addMonth();
+                    $prevUrl = route('vacation_manager.work_schedules.days_off', [
+                        'date' => $prevPeriod->format('m-y'),
+                    ]);
+                    $nextUrl = route('vacation_manager.work_schedules.days_off', [
+                        'date' => $nextPeriod->format('m-y'),
+                    ]);
+                @endphp
+
+                <!-- Seletor de Mês e Ano com setas -->
+                <div class="d-flex align-items-center bg-white border rounded px-2 py-1 shadow-sm gap-1">
+                    <a href="{{ $prevUrl }}" id="btnPrevMonthYear"
+                        class="btn btn-sm btn-light border-0 px-2 py-1 text-secondary"
+                        title="Mês anterior ({{ $prevPeriod->translatedFormat('M/Y') }})">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+
+                    <div class="d-flex align-items-center px-1">
+                        <label for="monthYearPicker"
+                            class="form-label mb-0 me-2 fw-semibold text-secondary small">Mês/Ano:</label>
+                        <input type="month" id="monthYearPicker"
+                            value="{{ $year }}-{{ str_pad($month, 2, '0', STR_PAD_LEFT) }}"
+                            class="form-control form-control-sm border-0 shadow-none p-0" style="width: auto;">
+                    </div>
+
+                    <a href="{{ $nextUrl }}" id="btnNextMonthYear"
+                        class="btn btn-sm btn-light border-0 px-2 py-1 text-secondary"
+                        title="Próximo mês ({{ $nextPeriod->translatedFormat('M/Y') }})">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
                 </div>
 
                 <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">
@@ -132,6 +159,12 @@
                     class="btn btn-outline-primary btn-sm">
                     <i class="bi bi-table me-1"></i> Grade Completa
                 </a>
+                @can('collaborators.workschedule.edit')
+                    <button type="button" class="btn dcm-btn-primary text-dark btn-sm fw-semibold" data-bs-toggle="modal"
+                        data-bs-target="#weeksPatternModal">
+                        <i class="bi bi-calendar2-week me-1"></i>Folgas automáticas
+                    </button>
+                @endcan
             </div>
         </div>
 
@@ -144,6 +177,7 @@
                 <span class="badge bg-light text-dark border no-print">
                     <i class="bi bi-hand-index-thumb me-1 text-warning"></i> Clique no dia para lançar folga
                 </span>
+
             </div>
 
             <div class="card-body bg-white">
@@ -282,6 +316,9 @@
             </div>
         </div>
     </div>
+
+
+    @include('vacation_manager.work_schedules.partials.weeks_pattern_modal')
 @endsection
 
 @push('scripts')
@@ -291,18 +328,24 @@
             const assignUrl = "{{ route('vacation_manager.work_schedules.days_off.assign') }}";
             const csrfToken = "{{ csrf_token() }}";
 
-            // Navegação de Mês/Ano
+            // Navegação de Mês/Ano (input + setas)
             const picker = document.getElementById('monthYearPicker');
+            const btnPrev = document.getElementById('btnPrevMonthYear');
+            const btnNext = document.getElementById('btnNextMonthYear');
+
+            function buildMonthUrl(yearFull, monthNum) {
+                const m = String(monthNum).padStart(2, '0');
+                const yShort = String(yearFull).slice(-2);
+                return `/vacation_manager/work_schedules/days_off/${m}-${yShort}`;
+            }
+
             if (picker) {
                 picker.addEventListener('change', function() {
                     if (!this.value) return;
                     const [yearFull, month] = this.value.split('-');
-                    const yearShort = yearFull.slice(-2);
-                    window.location.href =
-                    `/vacation_manager/work_schedules/days_off/${month}-${yearShort}`;
+                    window.location.href = buildMonthUrl(yearFull, month);
                 });
             }
-
             // Referências do Modal
             const modalElement = document.getElementById('addDayOffModal');
             const modalInstance = new bootstrap.Modal(modalElement);
@@ -349,11 +392,11 @@
                                     <i class="bi bi-person-check text-warning me-2"></i>${item.full_name}
                                 </span>
                                 ${canEdit ? `
-                                        <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-remove-dayoff"
-                                            data-collaborator-id="${item.id}" title="Remover folga">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    ` : ''}
+                                                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-remove-dayoff"
+                                                        data-collaborator-id="${item.id}" title="Remover folga">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                ` : ''}
                             `;
                             currentDayOffList.appendChild(li);
                         });

@@ -140,7 +140,7 @@
                                         </div>
                                         <span class="badge bg-secondary-subtle text-secondary border"
                                             style="font-size: 0.68rem;">
-                                            {{ $collab->work_scale }}
+                                            {{ $collab->scale_group }}
                                         </span>
                                     </label>
                                 @endforeach

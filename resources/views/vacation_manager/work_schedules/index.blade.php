@@ -288,7 +288,7 @@
                 <!-- Botão Folgas (Abre o Modal com o calendário de folgas) -->
                 <button type="button" class="btn  dcm-btn-primary text-dark btn-sm fw-semibold" data-bs-toggle="modal"
                     data-bs-target="#folgasCalendarModal">
-                    <i class="bi bi-calendar-check me-1"></i>Modal de folgas
+                    <i class="bi bi-calendar-check me-1"></i>Visualizar folgas
                 </button>
 
                 <!-- Botão Atualizar jornada -->

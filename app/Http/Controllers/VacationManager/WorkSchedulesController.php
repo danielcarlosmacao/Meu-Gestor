@@ -702,6 +702,7 @@ class WorkSchedulesController extends Controller
         $colaboradores = Collaborator::query()
             ->where('status', 'active')
             ->whereIn('work_scale', ['6x1', '5x2'])
+            ->orderBy('scale_group', 'asc')
             ->orderBy('name', 'asc')
             ->with(['workSchedules' => function ($query) use ($startOfCalendar, $endOfCalendar) {
                 $query->whereBetween('date', [$startOfCalendar, $endOfCalendar]);
@@ -1016,10 +1017,17 @@ class WorkSchedulesController extends Controller
         $monthPadded = $startDate->format('m');
         $yearShort = $startDate->format('y');
 
-        return redirect()->route('vacation_manager.work_schedules.index', [
-            'date' => "{$monthPadded}-{$yearShort}",
-        ])->with('success', 'Folgas das semanas pares/ímpares aplicadas com sucesso!');
+        $monthPadded = $startDate->format('m');
+        $yearShort = $startDate->format('y');
+
+        return redirect()->back()->with('success', 'Folgas das semanas  aplicadas com sucesso!')
+            ->getTargetUrl()
+            ? redirect()->back()->with('success', 'Folgas das semanas aplicadas com sucesso!')
+            : redirect()->route('vacation_manager.work_schedules.index', [
+                'date' => "{$monthPadded}-{$yearShort}",
+            ])->with('success', 'Folgas das semanas  aplicadas com sucesso!');
     }
+
     private function saveDayOff(int $collaboratorId, string $date): void
     {
         $schedule = WorkSchedule::where('collaborator_id', $collaboratorId)
