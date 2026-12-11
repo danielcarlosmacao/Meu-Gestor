@@ -92,7 +92,7 @@
 
                                 @foreach ($boxesall as $b)
                                     <option value="{{ $b->id }}">
-                                        {{ $b->number }} {{ $b->pon->info }} {{ $b->info }}
+                                        {{ $b->pon->olt }} {{ $b->pon->info }} {{ $b->info }}
                                     </option>
                                 @endforeach
                             </select>

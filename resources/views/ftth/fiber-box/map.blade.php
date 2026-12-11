@@ -8,10 +8,10 @@
 
     <style>
         /*
-            |--------------------------------------------------------------------------
-            | CURSOR DOS CABOS
-            |--------------------------------------------------------------------------
-            */
+                |--------------------------------------------------------------------------
+                | CURSOR DOS CABOS
+                |--------------------------------------------------------------------------
+                */
 
         .leaflet-interactive.cable-line {
             cursor: pointer;
@@ -234,10 +234,10 @@
             }
 
             /*
-            |--------------------------------------------------------------------------
-            | BOXES
-            |--------------------------------------------------------------------------
-            */
+                        |--------------------------------------------------------------------------
+                        | BOXES
+                        |--------------------------------------------------------------------------
+                        */
 
             boxes.forEach(function(box) {
 
@@ -250,7 +250,7 @@
                 }
 
                 /*
-                 * Procura um cabo ligado à box para definir a cor do marcador.
+                 * Procura um cabo ligado à box como fallback caso a PON não tenha cor.
                  */
                 const inputCable = cables.find(function(cable) {
 
@@ -264,10 +264,16 @@
                         Number(box.id);
                 });
 
-                let boxColor =
+                const cableFallbackColor =
                     inputCable?.color ??
                     outputCable?.color ??
                     '#2563eb';
+
+                const ponColor = String(box.pon?.color ?? '').trim();
+
+                let boxColor = ponColor !== '' ?
+                    ponColor :
+                    cableFallbackColor;
 
                 /*
                  * CEO permanece preta.
@@ -312,7 +318,6 @@
                         '/ftth/fiber-box/' + box.id;
                 });
             });
-
             /*
             |--------------------------------------------------------------------------
             | PONTOS DO TRAJETO SALVO

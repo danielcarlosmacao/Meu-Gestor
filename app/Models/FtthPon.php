@@ -12,6 +12,7 @@ class FtthPon extends Model
     protected $fillable = [
         'olt',
         'info',
+        'color',
         'signal',
         'coordinates',
 

@@ -32,6 +32,7 @@ class FiberBoxController extends Controller
     */
 
         $pons = FtthPon::query()
+            ->orderBy('olt')
             ->orderBy('info')
             ->get();
 
@@ -214,19 +215,16 @@ class FiberBoxController extends Controller
 
     public function show($id)
     {
-
-        $box = FtthFiberBox::findOrFail($id);
+        $box = FtthFiberBox::with('pon')->findOrFail($id);
 
         $boxesPon = FtthFiberBox::where(
             'pon_id',
             $box->pon_id
         )->get();
 
-        $boxesall = FtthFiberBox::orderBy('number')->get();
-
+        $boxesall = FtthFiberBox::orderBy('pon_id')->orderBy('info')->get();
 
         $cables = FtthCableFiberBox::where(function ($q) use ($box) {
-
             $q->where('input_fiber_box_id', $box->id)
                 ->orWhere('output_fiber_box_id', $box->id);
         })->get();
@@ -234,19 +232,24 @@ class FiberBoxController extends Controller
         $lastCableForBox = FtthCableFiberBox::where('output_fiber_box_id', $box->id)
             ->latest('id') // pega o mais recente
             ->first();
+
         $inputCableForBox = FtthCableFiberBox::where('input_fiber_box_id', $box->id)
             ->latest('id')
             ->first();
 
-        $colorCablePon = $lastCableForBox
+        $cableFallbackColor = $lastCableForBox
             ? $lastCableForBox->color
             : ($inputCableForBox ? $inputCableForBox->color : '#2563eb'); // fallback azul
 
+        $ponColor = trim((string) ($box->pon?->color ?? ''));
+
+        $colorCablePon = $ponColor !== ''
+            ? $ponColor
+            : $cableFallbackColor;
 
         $splinters = FtthSplinter::with('loss')
             ->where('fiber_box_id', $box->id)
             ->get();
-
 
         /*
         Fibras da caixa
@@ -262,18 +265,14 @@ class FiberBoxController extends Controller
             'fusions2.fiber1'
         ])
             ->where(function ($q) use ($box, $cables, $splinters) {
-
                 $q->where('fiber_box_id', $box->id)
-
-
                     ->orWhereIn('splinter_id', $splinters->pluck('id'));
             })
             ->orderBy('fiber_identification')
             ->get();
 
-        //filtar as duplicadas
+        // filtrar as duplicadas
         $fibers = $fibers->filter(function ($fiber) {
-
             return $fiber->fusions2->isEmpty();
         });
 
@@ -288,9 +287,7 @@ class FiberBoxController extends Controller
             ->where('fiber_box_id', $box->id)
             ->get();
 
-
         return view('ftth.fiber-box.show', compact(
-
             'box',
             'boxesPon',
             'boxesall',
@@ -301,7 +298,6 @@ class FiberBoxController extends Controller
             'splinters',
             'losses',
             'fusions'
-
         ));
     }
 

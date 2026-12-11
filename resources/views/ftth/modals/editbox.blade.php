@@ -46,11 +46,12 @@
                             @foreach ($pons as $ponOption)
                                 <option value="{{ $ponOption->id }}">
 
+                                    @if ($ponOption->olt)
+                                        {{ $ponOption->olt }} - 
+                                    @endif
+
                                     {{ $ponOption->info }}
 
-                                    @if ($ponOption->olt)
-                                        - {{ $ponOption->olt }}
-                                    @endif
 
                                 </option>
                             @endforeach

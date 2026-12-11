@@ -190,10 +190,16 @@
                     return cable.output_fiber_box?.id === box.id;
                 });
 
-                let boxColor =
+                const cableFallbackColor =
                     inputCable?.color ??
                     outputCable?.color ??
                     '#2563eb';
+
+                const ponColor = String(box.pon?.color ?? '').trim();
+
+                let boxColor = ponColor !== '' ?
+                    ponColor :
+                    cableFallbackColor;
 
                 if (
                     box.info &&
