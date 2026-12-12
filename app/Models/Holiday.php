@@ -12,9 +12,11 @@ class Holiday extends Model
         'name',
         'date',
         'type',
+        'visible',
     ];
 
     protected $casts = [
         'date' => 'date',
+        'visible' => 'string',
     ];
 }

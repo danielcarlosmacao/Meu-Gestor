@@ -87,6 +87,22 @@
             color: #ffffff;
             border: 1px solid #cbd5e1;
         }
+
+        .calendar-table td.today-cell {
+            background-color: #adadad;
+            border: 2px solid #555555;
+            box-shadow: inset 0 0 0 1px rgba(25, 135, 84, 0.15);
+        }
+
+        .calendar-table td.today-cell .day-number {
+            color: #000000;
+            font-weight: 700;
+        }
+
+        .day-number.holiday-day-number {
+            color: #dc2626; 
+            font-weight: 700;
+        }
     </style>
 @endpush
 
@@ -142,9 +158,11 @@
                                     @php
                                         $dateKey = $dt->format('Y-m-d');
                                         $isCurrentMonth = $dt->month == $startOfMonth->month;
+                                        $isToday = $dt->isToday();
                                         $schedule = $schedules[$dateKey] ?? null;
+                                        $holiday = $holidays[$dateKey] ?? null;
+                                        $isHoliday = !is_null($holiday) || $schedule?->type === 'holiday';
 
-                                        // Se houver registro, usa o tipo dele (Férias e Feriados sobrescrevem folgas naturalmente se salvos assim). Se não, assume 'work' para o mês atual.
                                         $type = $schedule ? $schedule->type : ($isCurrentMonth ? '' : null);
 
                                         $shortLabel = match ($type) {
@@ -158,9 +176,14 @@
                                             default => '',
                                         };
                                     @endphp
-                                    <td class="{{ !$isCurrentMonth ? 'text-muted-cell' : '' }}">
+                                    <td
+                                        class="{{ !$isCurrentMonth ? 'text-muted-cell' : '' }} {{ $isToday ? 'today-cell' : '' }}">
 
-                                        <span class="day-number">{{ $dt->format('d') }}</span>
+                                        <span class="day-number {{ $isHoliday ? 'holiday-day-number' : '' }}"
+                                            @if ($holiday) title="{{ $holiday->name }}" @endif>
+                                            {{ $dt->format('d') }}
+                                        </span>
+
                                         @if ($isScheduleVisible)
                                             @if ($type)
                                                 <div class="badge badge-{{ $type }} w-100 py-1 text-center mt-1 {{ !$isCurrentMonth ? 'opacity-75' : '' }}"

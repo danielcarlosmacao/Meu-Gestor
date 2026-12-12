@@ -75,10 +75,12 @@ Route::middleware(['auth', 'permission:vacations.view'])->group(function () {
     Route::post('/vacation_manager/work_schedules/apply-weeks', [WorkSchedulesController::class, 'applyWeeksPattern'])
         ->name('vacation_manager.work_schedules.apply_weeks');
 
-        
+
     // ROTAS PARA HOLIDAYS
     Route::get('/vacation_manager/holidays', [HolidayController::class, 'index'])->name('vacation_manager.holidays.index');
     Route::post('/vacation_manager/holidays', [HolidayController::class, 'store'])->name('vacation_manager.holidays.store');
+    Route::put('/holidays/{holiday}', [HolidayController::class, 'update'])
+        ->name('vacation_manager.holidays.update');
     Route::delete('/vacation_manager/holidays/{id}', [HolidayController::class, 'destroy'])->name('vacation_manager.holidays.destroy');
 
     Route::get('/vacation_manager/work_schedules/releases/report', [WorkSchedulesController::class, 'releasesReport'])

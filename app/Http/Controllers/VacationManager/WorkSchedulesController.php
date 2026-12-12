@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\WorkSchedule;
 use App\Models\Collaborator;
 use App\Models\WorkScheduleVisibility;
+use App\Models\Holiday;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\DB;
@@ -412,10 +413,46 @@ class WorkSchedulesController extends Controller
             $current->addDay();
         }
 
+        // Busca os feriados abrangendo todo o período visível da grade
+        $uniqueHolidays = Holiday::where('type', 'unique')->where('visible', 'yes')
+            ->whereBetween('date', [$startDateGrid->format('Y-m-d'), $endDateGrid->format('Y-m-d')])
+            ->get();
+
+        $appellantHolidays = Holiday::where('type', 'appellant')->where('visible', 'yes')->get();
+
+        $holidays = collect();
+
+        foreach ($uniqueHolidays as $holiday) {
+            $holidays->put(Carbon::parse($holiday->date)->format('Y-m-d'), $holiday);
+        }
+
+        $yearsInGrid = collect(range((int) $startDateGrid->format('Y'), (int) $endDateGrid->format('Y')))->unique();
+
+        foreach ($appellantHolidays as $holiday) {
+            $holidayDate = Carbon::parse($holiday->date);
+            $m = (int) $holidayDate->format('m');
+            $d = (int) $holidayDate->format('d');
+
+            foreach ($yearsInGrid as $yr) {
+                if ($m === 2 && $d === 29 && !Carbon::createFromDate($yr, 1, 1)->isLeapYear()) {
+                    continue;
+                }
+
+                $occurrence = Carbon::createFromDate($yr, $m, $d)->format('Y-m-d');
+
+                if ($occurrence >= $startDateGrid->format('Y-m-d') && $occurrence <= $endDateGrid->format('Y-m-d')) {
+                    if (!$holidays->has($occurrence)) {
+                        $holidays->put($occurrence, $holiday);
+                    }
+                }
+            }
+        }
+
         return view('vacation_manager.work_schedules.my_scale', compact(
             'collaborator',
             'carbonDate',
             'schedules',
+            'holidays',
             'weeks',
             'startOfMonth',
             'isScheduleVisible'
