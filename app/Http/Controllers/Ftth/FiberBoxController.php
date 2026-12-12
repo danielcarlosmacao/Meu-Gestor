@@ -281,7 +281,7 @@ class FiberBoxController extends Controller
             $cables->pluck('id')
         )->get();
 
-        $losses = FtthSplinterLoss::orderBy('type')->get();
+        $losses = FtthSplinterLoss::orderBy('splinter_type')->orderBy('loss1')->get();
 
         $fusions = FtthFiberFusion::with(['fiber1', 'fiber2'])
             ->where('fiber_box_id', $box->id)
