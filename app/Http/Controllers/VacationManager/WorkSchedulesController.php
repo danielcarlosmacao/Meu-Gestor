@@ -340,7 +340,6 @@ class WorkSchedulesController extends Controller
     {
         $collaborator = Collaborator::findOrFail($collaboratorId);
 
-
         if ($date && preg_match('/^(\d{1,2})-(\d{2})$/', $date, $matches)) {
             $monthInt = (int) $matches[1];
             $yearInt = (int) ('20' . $matches[2]);
@@ -350,7 +349,8 @@ class WorkSchedulesController extends Controller
 
                 // Redireciona 1-27 para 01-27 para manter uma única URL canônica
                 if ($date !== $canonicalDate) {
-                    return redirect()->route('vacation_manager.work_schedules.index', [
+                    return redirect()->route('vacation_manager.work_schedules.myscale', [
+                        'collaborator' => $collaborator->id,
                         'date' => $canonicalDate,
                     ]);
                 }
@@ -392,6 +392,21 @@ class WorkSchedulesController extends Controller
         $startDateGrid = $startOfMonth->copy()->startOfWeek(Carbon::SUNDAY);
         $endDateGrid = $endOfMonth->copy()->endOfWeek(Carbon::SATURDAY);
 
+        // Coleta todos os month_year (m-y) presentes na grade (inclui mês anterior/próximo nas pontas)
+        $gridMonthKeys = [];
+        $cursorMonth = $startDateGrid->copy()->startOfMonth();
+        $lastGridMonth = $endDateGrid->copy()->endOfMonth();
+
+        while ($cursorMonth <= $lastGridMonth) {
+            $gridMonthKeys[] = $cursorMonth->format('m-y');
+            $cursorMonth->addMonth();
+        }
+
+        $gridMonthKeys = array_values(array_unique($gridMonthKeys));
+
+        $visibilitiesByMonth = WorkScheduleVisibility::whereIn('month_year', $gridMonthKeys)
+            ->pluck('visible', 'month_year');
+
         // Busca as escalas do colaborador abrangendo todo o período visível da grade
         $schedules = WorkSchedule::where('collaborator_id', $collaborator->id)
             ->whereBetween('date', [$startDateGrid->format('Y-m-d'), $endDateGrid->format('Y-m-d')])
@@ -414,11 +429,14 @@ class WorkSchedulesController extends Controller
         }
 
         // Busca os feriados abrangendo todo o período visível da grade
-        $uniqueHolidays = Holiday::where('type', 'unique')->where('visible', 'yes')
+        $uniqueHolidays = Holiday::where('type', 'unique')
+            ->where('visible', 'yes')
             ->whereBetween('date', [$startDateGrid->format('Y-m-d'), $endDateGrid->format('Y-m-d')])
             ->get();
 
-        $appellantHolidays = Holiday::where('type', 'appellant')->where('visible', 'yes')->get();
+        $appellantHolidays = Holiday::where('type', 'appellant')
+            ->where('visible', 'yes')
+            ->get();
 
         $holidays = collect();
 
@@ -455,7 +473,8 @@ class WorkSchedulesController extends Controller
             'holidays',
             'weeks',
             'startOfMonth',
-            'isScheduleVisible'
+            'isScheduleVisible',
+            'visibilitiesByMonth'
         ));
     }
 

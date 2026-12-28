@@ -25,7 +25,7 @@
         }
 
         .calendar-table td {
-            height: 120px;
+            height: 85px;
             /* Calendário maior e mais espaçoso */
             width: 14.28%;
             vertical-align: top;
@@ -100,7 +100,7 @@
         }
 
         .day-number.holiday-day-number {
-            color: #dc2626; 
+            color: #dc2626;
             font-weight: 700;
         }
     </style>
@@ -157,11 +157,17 @@
                                 @foreach ($week as $dt)
                                     @php
                                         $dateKey = $dt->format('Y-m-d');
+                                        $monthKey = $dt->format('m-y');
                                         $isCurrentMonth = $dt->month == $startOfMonth->month;
                                         $isToday = $dt->isToday();
                                         $schedule = $schedules[$dateKey] ?? null;
                                         $holiday = $holidays[$dateKey] ?? null;
                                         $isHoliday = !is_null($holiday) || $schedule?->type === 'holiday';
+
+                                        $isDayScheduleVisible =
+                                            ($visibilitiesByMonth[$monthKey] ??
+                                                ($isCurrentMonth && $isScheduleVisible ? 'yes' : 'no')) ===
+                                            'yes';
 
                                         $type = $schedule ? $schedule->type : ($isCurrentMonth ? '' : null);
 
@@ -184,7 +190,7 @@
                                             {{ $dt->format('d') }}
                                         </span>
 
-                                        @if ($isScheduleVisible)
+                                        @if ($isDayScheduleVisible)
                                             @if ($type)
                                                 <div class="badge badge-{{ $type }} w-100 py-1 text-center mt-1 {{ !$isCurrentMonth ? 'opacity-75' : '' }}"
                                                     style="font-size: 0.75rem;">
